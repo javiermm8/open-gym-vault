@@ -4,17 +4,28 @@ import (
 	"context"
 	"errors"
 	"log"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/javiermm8/open-gym-vault/internal/api/gen"
 	"github.com/javiermm8/open-gym-vault/internal/persistence"
 )
 
+const minPasswordLength = 8
+
 func (s *Server) RegisterUser(ctx context.Context, r gen.RegisterUserRequestObject) (gen.RegisterUserResponseObject, error) {
 	if r.Body.Username == "" || r.Body.DisplayName == "" || r.Body.Password == "" {
 		return gen.RegisterUser400JSONResponse{
 			BadRequestJSONResponse: gen.BadRequestJSONResponse{
 				Error: "username, display_name and password are required",
+			},
+		}, nil
+	}
+
+	if utf8.RuneCountInString(r.Body.Password) < minPasswordLength {
+		return gen.RegisterUser400JSONResponse{
+			BadRequestJSONResponse: gen.BadRequestJSONResponse{
+				Error: "password must be at least 8 characters long",
 			},
 		}, nil
 	}
@@ -90,6 +101,14 @@ func (s *Server) ChangePassword(ctx context.Context, r gen.ChangePasswordRequest
 		return gen.ChangePassword400JSONResponse{
 			BadRequestJSONResponse: gen.BadRequestJSONResponse{
 				Error: "password and new_password are required",
+			},
+		}, nil
+	}
+
+	if utf8.RuneCountInString(r.Body.NewPassword) < minPasswordLength {
+		return gen.ChangePassword400JSONResponse{
+			BadRequestJSONResponse: gen.BadRequestJSONResponse{
+				Error: "new_password must be at least 8 characters long",
 			},
 		}, nil
 	}

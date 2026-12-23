@@ -420,6 +420,7 @@ components:
           type: string
         new_password:
           type: string
+          minLength: 8
       required: [password, new_password]
 
     AuthResponse:
