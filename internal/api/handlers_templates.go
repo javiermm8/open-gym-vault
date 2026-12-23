@@ -35,6 +35,9 @@ func validateTemplateActivity(a gen.CreateTemplateActivityRequest) string {
 	default:
 		return `activity_type must be "exercise", "rest" or "other"`
 	}
+	if msg := validateWeight(a.Weight); msg != "" {
+		return msg
+	}
 	if a.DurationSeconds != nil && *a.DurationSeconds < 0 {
 		return "duration_seconds must not be negative"
 	}
@@ -131,13 +134,13 @@ func toNewTemplate(userID string, body gen.CreateTemplateRequest) (persistence.N
 	}, ""
 }
 
-// templateDBErrorMessage returns a message for database errors caused by bad input, or "" for any other error.
-func templateDBErrorMessage(err error) string {
+// dbErrorMessage returns a message for database errors caused by bad input, or "" for any other error.
+func dbErrorMessage(err error) string {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {
 		case "23514", "22003": // check violation, numeric out of range
-			return "invalid data: " + pgErr.Message
+			return "invalid data"
 		case "23503":
 			return "references a resource that does not exist"
 		}
@@ -159,7 +162,7 @@ func (s *Server) CreateTemplate(ctx context.Context, r gen.CreateTemplateRequest
 
 	template, activities, err := s.store.CreateTemplateWithActivities(ctx, in)
 	if err != nil {
-		if msg := templateDBErrorMessage(err); msg != "" {
+		if msg := dbErrorMessage(err); msg != "" {
 			return badRequest(msg), nil
 		}
 		log.Printf("500 at CreateTemplate: %v", err)
@@ -193,7 +196,7 @@ func (s *Server) UpdateTemplateById(ctx context.Context, r gen.UpdateTemplateByI
 				Error: "forbidden",
 			}, nil
 		}
-		if msg := templateDBErrorMessage(err); msg != "" {
+		if msg := dbErrorMessage(err); msg != "" {
 			return badRequest(msg), nil
 		}
 		log.Printf("500 at UpdateTemplateById: %v", err)

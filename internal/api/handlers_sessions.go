@@ -9,70 +9,16 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/javiermm8/open-gym-vault/internal/api/gen"
 	"github.com/javiermm8/open-gym-vault/internal/db"
 	"github.com/javiermm8/open-gym-vault/internal/persistence"
 )
 
 func (s *Server) CreateSession(ctx context.Context, r gen.CreateSessionRequestObject) (gen.CreateSessionResponseObject, error) {
-
-	// Validate request
-	if r.Body.EndTime.Before(r.Body.StartTime) {
+	if msg := validateSession(*r.Body); msg != "" {
 		return gen.CreateSession400JSONResponse{
-			BadRequestJSONResponse: gen.BadRequestJSONResponse{
-				Error: "end_time must not be before start_time",
-			},
+			BadRequestJSONResponse: gen.BadRequestJSONResponse{Error: msg},
 		}, nil
-	}
-	for i, a := range r.Body.Activities {
-		switch a.ActivityType {
-		case "exercise":
-			if a.ExerciseId == nil {
-				return gen.CreateSession400JSONResponse{
-					BadRequestJSONResponse: gen.BadRequestJSONResponse{
-						Error: `activity ` + strconv.Itoa(i) + `: exercise_id is required when activity_type is "exercise"`,
-					},
-				}, nil
-			}
-		case "rest":
-			if a.ExerciseId != nil {
-				return gen.CreateSession400JSONResponse{
-					BadRequestJSONResponse: gen.BadRequestJSONResponse{
-						Error: `activity ` + strconv.Itoa(i) + `: exercise_id must not be set when activity_type is "rest"`,
-					},
-				}, nil
-			}
-			if a.Reps != nil {
-				return gen.CreateSession400JSONResponse{
-					BadRequestJSONResponse: gen.BadRequestJSONResponse{
-						Error: `activity ` + strconv.Itoa(i) + `: reps must not be set when activity_type is "rest"`,
-					},
-				}, nil
-			}
-			if a.Weight != nil {
-				return gen.CreateSession400JSONResponse{
-					BadRequestJSONResponse: gen.BadRequestJSONResponse{
-						Error: `activity ` + strconv.Itoa(i) + `: weight must not be set when activity_type is "rest"`,
-					},
-				}, nil
-			}
-		case "other":
-		default:
-			return gen.CreateSession400JSONResponse{
-				BadRequestJSONResponse: gen.BadRequestJSONResponse{
-					Error: `activity ` + strconv.Itoa(i) + `: activity_type must be "exercise", "rest" or other`,
-				},
-			}, nil
-		}
-
-		if a.EndTime.Before(a.StartTime) {
-			return gen.CreateSession400JSONResponse{
-				BadRequestJSONResponse: gen.BadRequestJSONResponse{
-					Error: "activity " + strconv.Itoa(i) + ": end_time must not be before start_time",
-				},
-			}, nil
-		}
 	}
 
 	activities := make([]persistence.NewActivity, len(r.Body.Activities))
@@ -124,30 +70,16 @@ func (s *Server) CreateSession(ctx context.Context, r gen.CreateSessionRequestOb
 		ClientS:                clientS,
 	})
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) {
-			switch pgErr.Code {
-			case "23514":
-				return gen.CreateSession400JSONResponse{
-					BadRequestJSONResponse: gen.BadRequestJSONResponse{
-						Error: "invalid data: " + pgErr.Message,
-					},
-				}, nil
-			case "23503":
-				return gen.CreateSession400JSONResponse{
-					BadRequestJSONResponse: gen.BadRequestJSONResponse{
-						Error: "references a resource that does not exist",
-					},
-				}, nil
-			default:
-				return nil, err
-			}
+		if msg := dbErrorMessage(err); msg != "" {
+			return gen.CreateSession400JSONResponse{
+				BadRequestJSONResponse: gen.BadRequestJSONResponse{Error: msg},
+			}, nil
 		}
 		log.Printf("500 at CreateSession: %v", err)
 		return nil, err
 	}
 
-	var activitiesOut []gen.ActivityResponse
+	activitiesOut := make([]gen.ActivityResponse, 0)
 	for _, n := range activitiesDB {
 		activity := toActivityResponse(n)
 		activitiesOut = append(activitiesOut, activity)
@@ -200,6 +132,7 @@ func (s *Server) ListSessions(ctx context.Context, r gen.ListSessionsRequestObje
 		sessionResponses[i] = gen.SessionResponse{
 			Id:         &n.ID,
 			TemplateId: persistence.FromPgTextPtr(n.TemplateID),
+			StartTime:  &n.StartTime.Time,
 			ClientS:    clientSFromDB(n.ClientS),
 		}
 		if full {
@@ -210,7 +143,7 @@ func (s *Server) ListSessions(ctx context.Context, r gen.ListSessionsRequestObje
 			sessionResponses[i].Activities = &activities
 			sessionResponses[i].EndTime = &n.EndTime.Time
 			sessionResponses[i].OverallPerceivedEffort = FromInt32Ptr(persistence.FromPgInt4Ptr(n.OverallPerceivedEffort))
-			sessionResponses[i].StartTime = &n.StartTime.Time
+			sessionResponses[i].BurnedCals = FromInt32Ptr(persistence.FromPgInt4Ptr(n.BurnedCals))
 			sessionResponses[i].TotalTimeSeconds = TotalTimeToPtr(int64(persistence.FromPgInterval(n.TotalTime) / time.Second))
 			sessionResponses[i].TotalWeight = FromInt32(n.TotalWeight)
 			sessionResponses[i].UserId = &n.UserID
@@ -255,7 +188,7 @@ func (s *Server) GetSessionById(ctx context.Context, r gen.GetSessionByIdRequest
 		}, nil
 	}
 
-	var activitiesOut []gen.ActivityResponse
+	activitiesOut := make([]gen.ActivityResponse, 0)
 	for _, n := range activities {
 		activity := toActivityResponse(n)
 		activitiesOut = append(activitiesOut, activity)

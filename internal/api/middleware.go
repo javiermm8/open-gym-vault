@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Server) withMiddleware(h http.Handler) http.Handler {
-	return recoverPanic(logRequests(s.rateLimit(h)))
+	return recoverPanic(logRequests(cors(s.rateLimit(jsonRoutingErrors(h)))))
 }
 
 // logRequests logs method, path, status, and duration for every request.
@@ -31,6 +31,38 @@ func recoverPanic(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(w, r)
 	})
+}
+
+// jsonRoutingErrors makes the 404 and 405 of the router JSON, like every other error. No handler returns those.
+func jsonRoutingErrors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(&routingErrorWriter{ResponseWriter: w}, r)
+	})
+}
+
+type routingErrorWriter struct {
+	http.ResponseWriter
+	replaced bool
+}
+
+func (rw *routingErrorWriter) WriteHeader(status int) {
+	switch status {
+	case http.StatusNotFound:
+		rw.replaced = true
+		writeErrorMessage(rw.ResponseWriter, status, "not found")
+	case http.StatusMethodNotAllowed:
+		rw.replaced = true
+		writeErrorMessage(rw.ResponseWriter, status, "method not allowed")
+	default:
+		rw.ResponseWriter.WriteHeader(status)
+	}
+}
+
+func (rw *routingErrorWriter) Write(b []byte) (int, error) {
+	if rw.replaced {
+		return len(b), nil // drop the plain text message
+	}
+	return rw.ResponseWriter.Write(b)
 }
 
 // statusWriter captures the status code so logRequests can report it

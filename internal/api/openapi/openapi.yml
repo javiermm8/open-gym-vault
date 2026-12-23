@@ -431,6 +431,7 @@ paths:
     patch:
       operationId: updateCurrentUser
       summary: Update the current authenticated user's profile
+      description: Fields that aren't sent stay the same. null clears bio, sex, birthday and client_s
       requestBody:
         required: true
         content:
@@ -448,6 +449,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Username already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /stats/personal_record/{id}:
     parameters:
@@ -740,13 +747,14 @@ components:
       properties:
         username:
           type: string
-          maxLength: 10
+          maxLength: 30
         display_name:
           type: string
           maxLength: 40
         password:
           type: string
           minLength: 8
+          maxLength: 72
       required: [username, display_name, password]
 
     RegisterResponse:
@@ -776,6 +784,7 @@ components:
         new_password:
           type: string
           minLength: 8
+          maxLength: 72
       required: [password, new_password]
 
     AuthResponse:
@@ -1352,18 +1361,34 @@ components:
           type: string
         username:
           type: string
-          maxLength: 10
+          maxLength: 30
         display_name:
           type: string
           maxLength: 40
         bio:
           type: ["string", "null"]
           maxLength: 500
+          x-go-type: optional.Field[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/javiermm8/open-gym-vault/internal/api/optional
         sex:
           type: ["string", "null"]
           maxLength: 20
+          x-go-type: optional.Field[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/javiermm8/open-gym-vault/internal/api/optional
         birthday:
-          type: string
+          type: ["string", "null"]
           format: date
+          x-go-type: optional.Field[openapi_types.Date]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/javiermm8/open-gym-vault/internal/api/optional
         client_s:
           type: ["object", "null"]
+          x-go-type: optional.Field[map[string]any]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/javiermm8/open-gym-vault/internal/api/optional

@@ -25,16 +25,17 @@ var publicOperations = map[string]bool{
 type ctxKeyUserID struct{}
 type ctxKeyToken struct{}
 
-func extractToken(r *http.Request) (string, bool) {
+// extractToken also reports whether the token came from the cookie.
+func extractToken(r *http.Request) (token string, fromCookie, ok bool) {
 	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
 		if token := strings.TrimPrefix(h, "Bearer "); len(token) == 43 {
-			return token, true
+			return token, false, true
 		}
 	}
 	if cookie, err := r.Cookie(cookieName); err == nil && len(cookie.Value) == 43 {
-		return cookie.Value, true
+		return cookie.Value, true, true
 	}
-	return "", false
+	return "", false, false
 }
 
 func setAuthCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
@@ -50,6 +51,7 @@ func setAuthCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
 }
 
 func clearAuthCookie(w http.ResponseWriter) {
+	w.Header().Del("Set-Cookie") // Authenticate may have just renewed it
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieName,
 		Value:    "",
@@ -63,7 +65,7 @@ func clearAuthCookie(w http.ResponseWriter) {
 
 func (s *Server) Authenticate(f gen.StrictHandlerFunc, operationID string) gen.StrictHandlerFunc {
 	return func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		token, ok := extractToken(r)
+		token, fromCookie, ok := extractToken(r)
 		if ok {
 			ctx = context.WithValue(ctx, ctxKeyToken{}, token)
 		}
@@ -76,7 +78,7 @@ func (s *Server) Authenticate(f gen.StrictHandlerFunc, operationID string) gen.S
 			return nil, nil
 		}
 
-		userID, err := s.store.ExtendTokenExpiry(ctx, token)
+		userID, expiresAt, err := s.store.ExtendTokenExpiry(ctx, token)
 		if err != nil {
 			if errors.Is(err, persistence.ErrTokenInvalidOrExpired) {
 				writeErrorMessage(w, http.StatusUnauthorized, "invalid or expired token")
@@ -84,6 +86,10 @@ func (s *Server) Authenticate(f gen.StrictHandlerFunc, operationID string) gen.S
 			}
 			log.Printf("500 at ExtendTokenExpiry: %v", err)
 			return nil, err
+		}
+
+		if fromCookie {
+			setAuthCookie(w, token, expiresAt)
 		}
 
 		return f(context.WithValue(ctx, ctxKeyUserID{}, userID), w, r, request)

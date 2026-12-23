@@ -15,6 +15,13 @@ func ToPgDate(t time.Time) pgtype.Date {
 	return pgtype.Date{Time: t, InfinityModifier: 0, Valid: true}
 }
 
+func ToPgDatePtr(t *time.Time) pgtype.Date {
+	if t == nil {
+		return pgtype.Date{}
+	}
+	return ToPgDate(*t)
+}
+
 func ToPgInterval(d time.Duration) pgtype.Interval {
 	return pgtype.Interval{Microseconds: d.Microseconds(), Valid: true}
 }

@@ -4,14 +4,11 @@ import (
 	"context"
 	"errors"
 	"log"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/javiermm8/open-gym-vault/internal/api/gen"
 	"github.com/javiermm8/open-gym-vault/internal/persistence"
 )
-
-const minPasswordLength = 8
 
 func (s *Server) RegisterUser(ctx context.Context, r gen.RegisterUserRequestObject) (gen.RegisterUserResponseObject, error) {
 	if r.Body.Username == "" || r.Body.DisplayName == "" || r.Body.Password == "" {
@@ -22,11 +19,15 @@ func (s *Server) RegisterUser(ctx context.Context, r gen.RegisterUserRequestObje
 		}, nil
 	}
 
-	if utf8.RuneCountInString(r.Body.Password) < minPasswordLength {
+	if msg := validatePassword("password", r.Body.Password); msg != "" {
 		return gen.RegisterUser400JSONResponse{
-			BadRequestJSONResponse: gen.BadRequestJSONResponse{
-				Error: "password must be at least 8 characters long",
-			},
+			BadRequestJSONResponse: gen.BadRequestJSONResponse{Error: msg},
+		}, nil
+	}
+
+	if msg := validateProfile(&r.Body.Username, &r.Body.DisplayName, nil, nil); msg != "" {
+		return gen.RegisterUser400JSONResponse{
+			BadRequestJSONResponse: gen.BadRequestJSONResponse{Error: msg},
 		}, nil
 	}
 
@@ -105,11 +106,9 @@ func (s *Server) ChangePassword(ctx context.Context, r gen.ChangePasswordRequest
 		}, nil
 	}
 
-	if utf8.RuneCountInString(r.Body.NewPassword) < minPasswordLength {
+	if msg := validatePassword("new_password", r.Body.NewPassword); msg != "" {
 		return gen.ChangePassword400JSONResponse{
-			BadRequestJSONResponse: gen.BadRequestJSONResponse{
-				Error: "new_password must be at least 8 characters long",
-			},
+			BadRequestJSONResponse: gen.BadRequestJSONResponse{Error: msg},
 		}, nil
 	}
 

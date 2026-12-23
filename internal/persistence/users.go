@@ -30,7 +30,7 @@ type UpdatedUser struct {
 	DisplayName string
 	Bio         *string
 	Sex         *string
-	Birthday    time.Time
+	Birthday    *time.Time
 	ClientS     *json.RawMessage
 }
 
@@ -114,23 +114,24 @@ func (s *Store) Login(ctx context.Context, username, password string) (rawToken 
 	return raw, expiresAt, user, nil
 }
 
-func (s *Store) ExtendTokenExpiry(ctx context.Context, rawToken string) (string, error) {
+// ExtendTokenExpiry renews the token and returns its user and new expiry.
+func (s *Store) ExtendTokenExpiry(ctx context.Context, rawToken string) (userID string, expiresAt time.Time, err error) {
 	hash := auth.HashToken(rawToken)
 
 	token, err := s.Queries.GetAuthTokenByHash(ctx, hash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", ErrTokenInvalidOrExpired
+			return "", time.Time{}, ErrTokenInvalidOrExpired
 		}
 		log.Printf("500 at ExtendTokenExpiry: GetAuthTokenByHash: %v", err)
-		return "", err
+		return "", time.Time{}, err
 	}
 
 	if token.ExpiresAt.Time.Before(time.Now()) {
 		if err = s.Queries.DeleteAuthToken(ctx, hash); err != nil {
 			log.Printf("deleting auth token: %v", err)
 		}
-		return "", ErrTokenInvalidOrExpired
+		return "", time.Time{}, ErrTokenInvalidOrExpired
 	}
 
 	newExpiry := time.Now().Add(auth.TokenTTL)
@@ -138,10 +139,10 @@ func (s *Store) ExtendTokenExpiry(ctx context.Context, rawToken string) (string,
 		ID:        token.ID,
 		ExpiresAt: ToPgTimestamptz(newExpiry),
 	}); err != nil {
-		return "", fmt.Errorf("refreshing auth token: %w", err)
+		return "", time.Time{}, fmt.Errorf("refreshing auth token: %w", err)
 	}
 
-	return token.UserID, nil
+	return token.UserID, newExpiry, nil
 }
 
 func (s *Store) Logout(ctx context.Context, rawToken string) error {
@@ -169,7 +170,7 @@ func (s *Store) UpdateUser(ctx context.Context, userID string, u UpdatedUser) (d
 		DisplayName:   u.DisplayName,
 		Bio:           ToPgTextPtr(u.Bio),
 		Sex:           ToPgTextPtr(u.Sex),
-		Birthday:      ToPgDate(u.Birthday),
+		Birthday:      ToPgDatePtr(u.Birthday),
 		LastUpdatedAt: ToPgTimestamptz(time.Now()),
 		ClientS:       clientStuff,
 	})

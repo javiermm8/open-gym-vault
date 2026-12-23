@@ -82,6 +82,9 @@ progress, exercises, overview, activity and templates accept from and to to limi
 
 The estimated 1RM uses the Epley formula, so take it with a grain of salt on sets with a lot of reps. Sets with 0 reps are ignored.
 
+## Want to build a client?
+Check out the [client guide](/docs/client-guide.md). It explains how to log in, save workouts, use templates, draw graphs and store your own data.
+
 ## What did I build it with?
 - Languages: Go for basically everything, SQL for migrations and queries(that sqlc translates into go code) and YAML for the openapi spec(that oapi-codegen translates into go code)
 - Tools: sqlc(takes my handwritten SQL queries and generates a Go code layer so I never have to touch SQL inside Go), golang-migrate(applies the migrations), oapi-codegen(does the same but with the openapi.yml specification. It forces my code to follow it, if it doesn't, the program doesn't compile, usually), docker compose and makefile.
@@ -125,6 +128,8 @@ services:
       # Comma-separated IPs/CIDRs of reverse proxies you control.
       # Leave empty unless running behind nginx/Caddy/etc.
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # Comma-separated origins of web clients hosted somewhere else, like https://app.example.com
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
     ports:
       - "${HTTP_PORT:-8080}:8080"
     depends_on:
