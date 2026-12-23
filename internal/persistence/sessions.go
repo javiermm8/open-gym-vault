@@ -23,7 +23,7 @@ type NewActivity struct {
 
 type NewSession struct {
 	UserID                 string
-	SessionType            string
+	TemplateID             *string // nil for free workouts
 	StartTime              time.Time
 	EndTime                time.Time
 	OverallPerceivedEffort *int32
@@ -48,7 +48,7 @@ func (s *Store) CreateSessionWithActivities(ctx context.Context, in NewSession) 
 		var err error
 		session, err = q.CreateSession(ctx, db.CreateSessionParams{
 			UserID:                 in.UserID,
-			SessionType:            in.SessionType,
+			TemplateID:             ToPgTextPtr(in.TemplateID),
 			StartTime:              ToPgTimestamptz(in.StartTime),
 			EndTime:                ToPgTimestamptz(in.EndTime),
 			TotalTime:              ToPgInterval(in.EndTime.Sub(in.StartTime)),

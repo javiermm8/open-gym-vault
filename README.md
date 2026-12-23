@@ -15,9 +15,54 @@ I didn't want to pay $90/year for one of the millions of saas apps on the App St
 
 ## Features
 - Full OpenAPI spec at /openapi.json and interactive redocly docs at /openapi
+- Save your sessions with their exercises, rests and anything else you do in them
+- Workout templates: save them once, then pull, edit or delete them at any time
+- Progressive overload: set a rate per template activity(like 1.25kg every two sessions, or reps first and then weight) and get your next workout already filled in
 - Persistence through a Postgres database
 - Redis based rate limiter, supports multiple replicas
 - Authorization with Bearer token or cookie supported
+
+## How do templates work?
+Save a template with POST /templates:
+```json
+{
+  "name": "Push day",
+  "user_notes": "Go slow on the way down",
+  "activities": [
+    {
+      "activity_type": "exercise",
+      "exercise_id": "exr_c40a0f0e5f156d42a860a7376e212b79",
+      "reps": 8,
+      "weight": 60,
+      "progression": {
+        "every_sessions": 2,
+        "reps_increment": 2,
+        "max_reps": 12,
+        "weight_increment": 2.5
+      }
+    },
+    { "activity_type": "rest", "duration_seconds": 90 }
+  ]
+}
+```
+
+When it's time to train, GET /templates/{id}/next returns the workout with the progression already applied. Add the start and end times, change whatever you did differently and send it to POST /sessions. For a free workout, just leave template_id out.
+
+progression is optional and there are three ways to use it:
+- Only weight_increment: the weight goes up every every_sessions sessions.
+- Only reps_increment: the reps go up instead, until max_reps if you set it.
+- Both: the reps go up until max_reps, then the weight goes up and the reps start over.
+
+It follows what you actually lifted, not what it suggested. If you went heavier or lighter than planned, the next workout continues from there.
+
+| Endpoint | What it does |
+|---|---|
+| GET /templates | List your templates (add ?full=true to include their activities) |
+| POST /templates | Save a template |
+| GET /templates/{id} | Get a template |
+| PUT /templates/{id} | Replace a template, activities included |
+| DELETE /templates/{id} | Delete a template, the sessions you did with it are kept |
+| GET /templates/{id}/next | Get your next workout |
 
 ## What did I build it with?
 - Languages: Go for basically everything, SQL for migrations and queries(that sqlc translates into go code) and YAML for the openapi spec(that oapi-codegen translates into go code)
@@ -105,6 +150,11 @@ volumes:
 ```
 4. Then, run  `docker compose pull && docker compose up -d`
 
+### Upgrading from v0.1.0
+Run the same command, migrations are applied automatically. If you use the API directly, there are some breaking changes:
+- POST /new_session is now POST /sessions and POST /new_exercise is now POST /exercises.
+- Sessions no longer have a session_type, they have an optional template_id instead. The session_type of your existing sessions is moved to their client_s.
+
 ## Screenshots
 _(Obviously dummy credentials)_
 
@@ -113,9 +163,6 @@ _(Obviously dummy credentials)_
 
 /auth/register example:
 ![](/docs/assets/register.png)
-
-POST /sessions example:
-![](/docs/assets/new_session.png)
 
 The rate limiter surviving an attack:
 ![](/docs/assets/rate_limiter.png)

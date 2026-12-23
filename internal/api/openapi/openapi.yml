@@ -275,6 +275,146 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
+  /templates:
+    get:
+      operationId: listTemplates
+      summary: Get a user's saved workout templates
+      parameters:
+        - $ref: "#/components/parameters/FullParam"
+      responses:
+        "200":
+          description: Responds with the user's templates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListTemplatesResponse"
+        "204":
+          description: No templates to return
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createTemplate
+      summary: Save a workout template with its planned activities
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTemplateRequest"
+      responses:
+        "201":
+          description: Template saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /templates/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getTemplateById
+      summary: Get a single template by ID, including its planned activities
+      responses:
+        "200":
+          description: Responds with the template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateResponse"
+        "403":
+          description: No template with the provided id found or the user is unauthorized to access it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    put:
+      operationId: updateTemplateById
+      summary: Replace a template, including all of its planned activities. Omitted optional fields are cleared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTemplateRequest"
+      responses:
+        "200":
+          description: Template updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateResponse"
+        "403":
+          description: No template with the provided id found or the user is unauthorized to access it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      operationId: deleteTemplateById
+      summary: Delete a template by its ID. Sessions based on it are kept, with template_id set to null.
+      responses:
+        "204":
+          description: Template deleted
+        "403":
+          description: No template with the provided id found or the user is unauthorized to access it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /templates/{id}/next:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getNextWorkout
+      summary: Get the next workout for a template, with progressions applied
+      description: >-
+        Activities with a progression continue from what was last lifted in sessions based on this template, and go up
+        once it has been repeated for every_sessions sessions in a row. The response can be sent to POST /sessions
+        after adding the start and end times, with any changes the user made.
+      responses:
+        "200":
+          description: Responds with the next workout. Nothing is saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NextWorkoutResponse"
+        "403":
+          description: No template with the provided id found or the user is unauthorized to access it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
   /users/me:
     get:
       operationId: getCurrentUser
@@ -463,8 +603,9 @@ components:
     CreateSessionRequest:
       type: object
       properties:
-        session_type:
-          type: string
+        template_id:
+          description: Template the session was based on, null for free workouts
+          type: ["string", "null"]
         start_time:
           type: string
           format: date-time
@@ -486,7 +627,7 @@ components:
           maxItems: 500
         client_s:
           type: ["object", "null"]
-      required: [session_type, start_time, end_time, activities]
+      required: [start_time, end_time, activities]
 
     ActivityResponse:
       type: object
@@ -523,8 +664,9 @@ components:
           type: string
         user_id:
           type: ["string", "null"]
-        session_type:
-          type: string
+        template_id:
+          description: Template the session was based on, null for free workouts
+          type: ["string", "null"]
         start_time:
           type: ["string", "null"]
           format: date-time
@@ -596,6 +738,158 @@ components:
       type: array
       items:
         $ref: '#/components/schemas/SessionResponse'
+
+    Progression:
+      type: object
+      description: >-
+        How an activity gets harder over time. Only for activities of type exercise. Set weight_increment to increase
+        weight, reps_increment to increase reps, or both to increase reps up to max_reps, then increase the weight and
+        start over from the template's reps.
+      properties:
+        every_sessions:
+          description: Sessions in a row at the same level before the next increase
+          type: integer
+          minimum: 1
+          maximum: 365
+        weight_increment:
+          description: Weight to add in kg
+          type: ["number", "null"]
+          format: float
+          minimum: 0.01
+        reps_increment:
+          description: Reps to add
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 1000
+        max_reps:
+          description: >-
+            Reps never go above this. Must be higher than the activity's reps. Both are required when
+            weight_increment and reps_increment are set
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 10000
+      required: [every_sessions]
+
+    NextWorkoutActivity:
+      type: object
+      properties:
+        exercise_id:
+          type: ["string", "null"]
+        activity_type:
+          type: string
+        reps:
+          description: Reps, with the progression already applied
+          type: ["integer", "null"]
+        weight:
+          description: Weight in kg, with the progression already applied
+          type: ["number", "null"]
+          format: float
+        duration_seconds:
+          type: ["integer", "null"]
+        client_s:
+          type: ["object", "null"]
+      required: [activity_type]
+
+    NextWorkoutResponse:
+      type: object
+      properties:
+        template_id:
+          type: string
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/NextWorkoutActivity'
+      required: [template_id, activities]
+
+    CreateTemplateActivityRequest:
+      type: object
+      properties:
+        exercise_id:
+          description: Only required when activity_type is exercise
+          type: ["string", "null"]
+        activity_type:
+          type: string
+          enum: [exercise, rest, other]
+        reps:
+          description: Target reps
+          type: ["integer", "null"]
+        weight:
+          description: Target weight in kg
+          type: ["number", "null"]
+          format: float
+        duration_seconds:
+          description: Target duration, e.g. for rests or timed exercises
+          type: ["integer", "null"]
+          minimum: 0
+        progression:
+          $ref: '#/components/schemas/Progression'
+        client_s:
+          type: ["object", "null"]
+      required: [activity_type]
+
+    CreateTemplateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        user_notes:
+          type: ["string", "null"]
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateTemplateActivityRequest'
+          maxItems: 500
+        client_s:
+          type: ["object", "null"]
+      required: [name, activities]
+
+    TemplateActivityResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        exercise_id:
+          type: ["string", "null"]
+        activity_type:
+          type: string
+        reps:
+          type: ["integer", "null"]
+        weight:
+          type: ["number", "null"]
+        duration_seconds:
+          type: ["integer", "null"]
+        sort_order:
+          type: integer
+        progression:
+          $ref: '#/components/schemas/Progression'
+        client_s:
+          type: ["object", "null"]
+
+    TemplateResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        name:
+          type: string
+        user_notes:
+          type: ["string", "null"]
+        created_at:
+          type: string
+          format: date-time
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateActivityResponse'
+        client_s:
+          type: ["object", "null"]
+
+    ListTemplatesResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/TemplateResponse'
 
     UserResponse:
       type: object

@@ -27,19 +27,40 @@ import (
 
 // Defines values for CreateActivityRequestActivityType.
 const (
-	Exercise CreateActivityRequestActivityType = "exercise"
-	Other    CreateActivityRequestActivityType = "other"
-	Rest     CreateActivityRequestActivityType = "rest"
+	CreateActivityRequestActivityTypeExercise CreateActivityRequestActivityType = "exercise"
+	CreateActivityRequestActivityTypeOther    CreateActivityRequestActivityType = "other"
+	CreateActivityRequestActivityTypeRest     CreateActivityRequestActivityType = "rest"
 )
 
 // Valid indicates whether the value is a known member of the CreateActivityRequestActivityType enum.
 func (e CreateActivityRequestActivityType) Valid() bool {
 	switch e {
-	case Exercise:
+	case CreateActivityRequestActivityTypeExercise:
 		return true
-	case Other:
+	case CreateActivityRequestActivityTypeOther:
 		return true
-	case Rest:
+	case CreateActivityRequestActivityTypeRest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateTemplateActivityRequestActivityType.
+const (
+	CreateTemplateActivityRequestActivityTypeExercise CreateTemplateActivityRequestActivityType = "exercise"
+	CreateTemplateActivityRequestActivityTypeOther    CreateTemplateActivityRequestActivityType = "other"
+	CreateTemplateActivityRequestActivityTypeRest     CreateTemplateActivityRequestActivityType = "rest"
+)
+
+// Valid indicates whether the value is a known member of the CreateTemplateActivityRequestActivityType enum.
+func (e CreateTemplateActivityRequestActivityType) Valid() bool {
+	switch e {
+	case CreateTemplateActivityRequestActivityTypeExercise:
+		return true
+	case CreateTemplateActivityRequestActivityTypeOther:
+		return true
+	case CreateTemplateActivityRequestActivityTypeRest:
 		return true
 	default:
 		return false
@@ -108,9 +129,43 @@ type CreateSessionRequest struct {
 	ClientS                *map[string]interface{} `json:"client_s,omitempty"`
 	EndTime                time.Time               `json:"end_time"`
 	OverallPerceivedEffort *int                    `json:"overall_perceived_effort,omitempty"`
-	SessionType            string                  `json:"session_type"`
 	StartTime              time.Time               `json:"start_time"`
-	UserNotes              *string                 `json:"user_notes,omitempty"`
+
+	// TemplateId Template the session was based on, null for free workouts
+	TemplateId *string `json:"template_id,omitempty"`
+	UserNotes  *string `json:"user_notes,omitempty"`
+}
+
+// CreateTemplateActivityRequest defines model for CreateTemplateActivityRequest.
+type CreateTemplateActivityRequest struct {
+	ActivityType CreateTemplateActivityRequestActivityType `json:"activity_type"`
+	ClientS      *map[string]interface{}                   `json:"client_s,omitempty"`
+
+	// DurationSeconds Target duration, e.g. for rests or timed exercises
+	DurationSeconds *int `json:"duration_seconds,omitempty"`
+
+	// ExerciseId Only required when activity_type is exercise
+	ExerciseId *string `json:"exercise_id,omitempty"`
+
+	// Progression How an activity gets harder over time. Only for activities of type exercise. Set weight_increment to increase weight, reps_increment to increase reps, or both to increase reps up to max_reps, then increase the weight and start over from the template's reps.
+	Progression *Progression `json:"progression,omitempty"`
+
+	// Reps Target reps
+	Reps *int `json:"reps,omitempty"`
+
+	// Weight Target weight in kg
+	Weight *float32 `json:"weight,omitempty"`
+}
+
+// CreateTemplateActivityRequestActivityType defines model for CreateTemplateActivityRequest.ActivityType.
+type CreateTemplateActivityRequestActivityType string
+
+// CreateTemplateRequest defines model for CreateTemplateRequest.
+type CreateTemplateRequest struct {
+	Activities []CreateTemplateActivityRequest `json:"activities"`
+	ClientS    *map[string]interface{}         `json:"client_s,omitempty"`
+	Name       string                          `json:"name"`
+	UserNotes  *string                         `json:"user_notes,omitempty"`
 }
 
 // Error defines model for Error.
@@ -135,10 +190,48 @@ type ListExercisesResponse = []ExerciseResponse
 // ListSessionsResponse defines model for ListSessionsResponse.
 type ListSessionsResponse = []SessionResponse
 
+// ListTemplatesResponse defines model for ListTemplatesResponse.
+type ListTemplatesResponse = []TemplateResponse
+
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
 	Password string `json:"password"`
 	Username string `json:"username"`
+}
+
+// NextWorkoutActivity defines model for NextWorkoutActivity.
+type NextWorkoutActivity struct {
+	ActivityType    string                  `json:"activity_type"`
+	ClientS         *map[string]interface{} `json:"client_s,omitempty"`
+	DurationSeconds *int                    `json:"duration_seconds,omitempty"`
+	ExerciseId      *string                 `json:"exercise_id,omitempty"`
+
+	// Reps Reps, with the progression already applied
+	Reps *int `json:"reps,omitempty"`
+
+	// Weight Weight in kg, with the progression already applied
+	Weight *float32 `json:"weight,omitempty"`
+}
+
+// NextWorkoutResponse defines model for NextWorkoutResponse.
+type NextWorkoutResponse struct {
+	Activities []NextWorkoutActivity `json:"activities"`
+	TemplateId string                `json:"template_id"`
+}
+
+// Progression How an activity gets harder over time. Only for activities of type exercise. Set weight_increment to increase weight, reps_increment to increase reps, or both to increase reps up to max_reps, then increase the weight and start over from the template's reps.
+type Progression struct {
+	// EverySessions Sessions in a row at the same level before the next increase
+	EverySessions int `json:"every_sessions"`
+
+	// MaxReps Reps never go above this. Must be higher than the activity's reps. Both are required when weight_increment and reps_increment are set
+	MaxReps *int `json:"max_reps,omitempty"`
+
+	// RepsIncrement Reps to add
+	RepsIncrement *int `json:"reps_increment,omitempty"`
+
+	// WeightIncrement Weight to add in kg
+	WeightIncrement *float32 `json:"weight_increment,omitempty"`
 }
 
 // RegisterRequest defines model for RegisterRequest.
@@ -163,12 +256,40 @@ type SessionResponse struct {
 	EndTime                *time.Time              `json:"end_time,omitempty"`
 	Id                     *string                 `json:"id,omitempty"`
 	OverallPerceivedEffort *int                    `json:"overall_perceived_effort,omitempty"`
-	SessionType            *string                 `json:"session_type,omitempty"`
 	StartTime              *time.Time              `json:"start_time,omitempty"`
-	TotalTimeSeconds       *int                    `json:"total_time_seconds,omitempty"`
-	TotalWeight            *int                    `json:"total_weight,omitempty"`
-	UserId                 *string                 `json:"user_id,omitempty"`
-	UserNotes              *string                 `json:"user_notes,omitempty"`
+
+	// TemplateId Template the session was based on, null for free workouts
+	TemplateId       *string `json:"template_id,omitempty"`
+	TotalTimeSeconds *int    `json:"total_time_seconds,omitempty"`
+	TotalWeight      *int    `json:"total_weight,omitempty"`
+	UserId           *string `json:"user_id,omitempty"`
+	UserNotes        *string `json:"user_notes,omitempty"`
+}
+
+// TemplateActivityResponse defines model for TemplateActivityResponse.
+type TemplateActivityResponse struct {
+	ActivityType    *string                 `json:"activity_type,omitempty"`
+	ClientS         *map[string]interface{} `json:"client_s,omitempty"`
+	DurationSeconds *int                    `json:"duration_seconds,omitempty"`
+	ExerciseId      *string                 `json:"exercise_id,omitempty"`
+	Id              *string                 `json:"id,omitempty"`
+
+	// Progression How an activity gets harder over time. Only for activities of type exercise. Set weight_increment to increase weight, reps_increment to increase reps, or both to increase reps up to max_reps, then increase the weight and start over from the template's reps.
+	Progression *Progression `json:"progression,omitempty"`
+	Reps        *int         `json:"reps,omitempty"`
+	SortOrder   *int         `json:"sort_order,omitempty"`
+	Weight      *float32     `json:"weight,omitempty"`
+}
+
+// TemplateResponse defines model for TemplateResponse.
+type TemplateResponse struct {
+	Activities *[]TemplateActivityResponse `json:"activities,omitempty"`
+	ClientS    *map[string]interface{}     `json:"client_s,omitempty"`
+	CreatedAt  *time.Time                  `json:"created_at,omitempty"`
+	Id         *string                     `json:"id,omitempty"`
+	Name       *string                     `json:"name,omitempty"`
+	UserId     *string                     `json:"user_id,omitempty"`
+	UserNotes  *string                     `json:"user_notes,omitempty"`
 }
 
 // UpdateUserRequest defines model for UpdateUserRequest.
@@ -214,6 +335,12 @@ type ListSessionsParams struct {
 	Full *FullParam `form:"full,omitempty" json:"full,omitempty"`
 }
 
+// ListTemplatesParams defines parameters for ListTemplates.
+type ListTemplatesParams struct {
+	// Full If true, return the full contents of each item instead of a summarized view
+	Full *FullParam `form:"full,omitempty" json:"full,omitempty"`
+}
+
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody = ChangePasswordRequest
 
@@ -228,6 +355,12 @@ type CreateExerciseJSONRequestBody = CreateExerciseRequest
 
 // CreateSessionJSONRequestBody defines body for CreateSession for application/json ContentType.
 type CreateSessionJSONRequestBody = CreateSessionRequest
+
+// CreateTemplateJSONRequestBody defines body for CreateTemplate for application/json ContentType.
+type CreateTemplateJSONRequestBody = CreateTemplateRequest
+
+// UpdateTemplateByIdJSONRequestBody defines body for UpdateTemplateById for application/json ContentType.
+type UpdateTemplateByIdJSONRequestBody = CreateTemplateRequest
 
 // UpdateCurrentUserJSONRequestBody defines body for UpdateCurrentUser for application/json ContentType.
 type UpdateCurrentUserJSONRequestBody = UpdateUserRequest
@@ -276,6 +409,24 @@ type ServerInterface interface {
 	// GetPersonalRecord Get the highest weight lifted given an exerciseID
 	// (GET /stats/personal_record/{id})
 	GetPersonalRecord(w http.ResponseWriter, r *http.Request, id string)
+	// ListTemplates Get a user's saved workout templates
+	// (GET /templates)
+	ListTemplates(w http.ResponseWriter, r *http.Request, params ListTemplatesParams)
+	// CreateTemplate Save a workout template with its planned activities
+	// (POST /templates)
+	CreateTemplate(w http.ResponseWriter, r *http.Request)
+	// DeleteTemplateById Delete a template by its ID. Sessions based on it are kept, with template_id set to null.
+	// (DELETE /templates/{id})
+	DeleteTemplateById(w http.ResponseWriter, r *http.Request, id string)
+	// GetTemplateById Get a single template by ID, including its planned activities
+	// (GET /templates/{id})
+	GetTemplateById(w http.ResponseWriter, r *http.Request, id string)
+	// UpdateTemplateById Replace a template, including all of its planned activities. Omitted optional fields are cleared.
+	// (PUT /templates/{id})
+	UpdateTemplateById(w http.ResponseWriter, r *http.Request, id string)
+	// GetNextWorkout Get the next workout for a template, with progressions applied
+	// (GET /templates/{id}/next)
+	GetNextWorkout(w http.ResponseWriter, r *http.Request, id string)
 	// GetCurrentUser Get the current authenticated user's profile
 	// (GET /users/me)
 	GetCurrentUser(w http.ResponseWriter, r *http.Request)
@@ -575,6 +726,157 @@ func (siw *ServerInterfaceWrapper) GetPersonalRecord(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListTemplates operation middleware
+func (siw *ServerInterfaceWrapper) ListTemplates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTemplatesParams
+
+	// ------------- Optional query parameter "full" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "full", r.URL.Query(), &params.Full, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "full"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "full", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTemplates(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTemplate operation middleware
+func (siw *ServerInterfaceWrapper) CreateTemplate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTemplate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTemplateById operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTemplateById(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTemplateById(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTemplateById operation middleware
+func (siw *ServerInterfaceWrapper) GetTemplateById(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTemplateById(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateTemplateById operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTemplateById(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateTemplateById(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetNextWorkout operation middleware
+func (siw *ServerInterfaceWrapper) GetNextWorkout(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetNextWorkout(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetCurrentUser operation middleware
 func (siw *ServerInterfaceWrapper) GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 
@@ -736,6 +1038,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sessions", wrapper.CreateSession)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sessions/{id}", wrapper.DeleteSessionById)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sessions/{id}", wrapper.GetSessionById)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/templates", wrapper.ListTemplates)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/templates", wrapper.CreateTemplate)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/templates/{id}", wrapper.DeleteTemplateById)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/templates/{id}", wrapper.GetTemplateById)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/templates/{id}", wrapper.UpdateTemplateById)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/templates/{id}/next", wrapper.GetNextWorkout)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/users/me", wrapper.GetCurrentUser)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/users/me", wrapper.UpdateCurrentUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/personal_record/{id}", wrapper.GetPersonalRecord)
@@ -1408,6 +1716,351 @@ func (response GetPersonalRecord401JSONResponse) VisitGetPersonalRecordResponse(
 	return err
 }
 
+type ListTemplatesRequestObject struct {
+	Params ListTemplatesParams
+}
+
+type ListTemplatesResponseObject interface {
+	VisitListTemplatesResponse(w http.ResponseWriter) error
+}
+
+type ListTemplates200JSONResponse ListTemplatesResponse
+
+func (response ListTemplates200JSONResponse) VisitListTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTemplates204Response struct {
+}
+
+func (response ListTemplates204Response) VisitListTemplatesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListTemplates401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListTemplates401JSONResponse) VisitListTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTemplateRequestObject struct {
+	Body *CreateTemplateJSONRequestBody
+}
+
+type CreateTemplateResponseObject interface {
+	VisitCreateTemplateResponse(w http.ResponseWriter) error
+}
+
+type CreateTemplate201JSONResponse TemplateResponse
+
+func (response CreateTemplate201JSONResponse) VisitCreateTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTemplate400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateTemplate400JSONResponse) VisitCreateTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTemplate401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateTemplate401JSONResponse) VisitCreateTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTemplateByIdRequestObject struct {
+	Id string `json:"id"`
+}
+
+type DeleteTemplateByIdResponseObject interface {
+	VisitDeleteTemplateByIdResponse(w http.ResponseWriter) error
+}
+
+type DeleteTemplateById204Response struct {
+}
+
+func (response DeleteTemplateById204Response) VisitDeleteTemplateByIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteTemplateById400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteTemplateById400JSONResponse) VisitDeleteTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTemplateById401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteTemplateById401JSONResponse) VisitDeleteTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTemplateById403JSONResponse Error
+
+func (response DeleteTemplateById403JSONResponse) VisitDeleteTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateByIdRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetTemplateByIdResponseObject interface {
+	VisitGetTemplateByIdResponse(w http.ResponseWriter) error
+}
+
+type GetTemplateById200JSONResponse TemplateResponse
+
+func (response GetTemplateById200JSONResponse) VisitGetTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateById400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetTemplateById400JSONResponse) VisitGetTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateById401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetTemplateById401JSONResponse) VisitGetTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateById403JSONResponse Error
+
+func (response GetTemplateById403JSONResponse) VisitGetTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTemplateByIdRequestObject struct {
+	Id   string `json:"id"`
+	Body *UpdateTemplateByIdJSONRequestBody
+}
+
+type UpdateTemplateByIdResponseObject interface {
+	VisitUpdateTemplateByIdResponse(w http.ResponseWriter) error
+}
+
+type UpdateTemplateById200JSONResponse TemplateResponse
+
+func (response UpdateTemplateById200JSONResponse) VisitUpdateTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTemplateById400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateTemplateById400JSONResponse) VisitUpdateTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTemplateById401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateTemplateById401JSONResponse) VisitUpdateTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTemplateById403JSONResponse Error
+
+func (response UpdateTemplateById403JSONResponse) VisitUpdateTemplateByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNextWorkoutRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetNextWorkoutResponseObject interface {
+	VisitGetNextWorkoutResponse(w http.ResponseWriter) error
+}
+
+type GetNextWorkout200JSONResponse NextWorkoutResponse
+
+func (response GetNextWorkout200JSONResponse) VisitGetNextWorkoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNextWorkout400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetNextWorkout400JSONResponse) VisitGetNextWorkoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNextWorkout401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetNextWorkout401JSONResponse) VisitGetNextWorkoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNextWorkout403JSONResponse Error
+
+func (response GetNextWorkout403JSONResponse) VisitGetNextWorkoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCurrentUserRequestObject struct {
 }
 
@@ -1537,6 +2190,24 @@ type StrictServerInterface interface {
 	// GetPersonalRecord Get the highest weight lifted given an exerciseID
 	// (GET /stats/personal_record/{id})
 	GetPersonalRecord(ctx context.Context, request GetPersonalRecordRequestObject) (GetPersonalRecordResponseObject, error)
+	// ListTemplates Get a user's saved workout templates
+	// (GET /templates)
+	ListTemplates(ctx context.Context, request ListTemplatesRequestObject) (ListTemplatesResponseObject, error)
+	// CreateTemplate Save a workout template with its planned activities
+	// (POST /templates)
+	CreateTemplate(ctx context.Context, request CreateTemplateRequestObject) (CreateTemplateResponseObject, error)
+	// DeleteTemplateById Delete a template by its ID. Sessions based on it are kept, with template_id set to null.
+	// (DELETE /templates/{id})
+	DeleteTemplateById(ctx context.Context, request DeleteTemplateByIdRequestObject) (DeleteTemplateByIdResponseObject, error)
+	// GetTemplateById Get a single template by ID, including its planned activities
+	// (GET /templates/{id})
+	GetTemplateById(ctx context.Context, request GetTemplateByIdRequestObject) (GetTemplateByIdResponseObject, error)
+	// UpdateTemplateById Replace a template, including all of its planned activities. Omitted optional fields are cleared.
+	// (PUT /templates/{id})
+	UpdateTemplateById(ctx context.Context, request UpdateTemplateByIdRequestObject) (UpdateTemplateByIdResponseObject, error)
+	// GetNextWorkout Get the next workout for a template, with progressions applied
+	// (GET /templates/{id}/next)
+	GetNextWorkout(ctx context.Context, request GetNextWorkoutRequestObject) (GetNextWorkoutResponseObject, error)
 	// GetCurrentUser Get the current authenticated user's profile
 	// (GET /users/me)
 	GetCurrentUser(ctx context.Context, request GetCurrentUserRequestObject) (GetCurrentUserResponseObject, error)
@@ -1967,6 +2638,174 @@ func (sh *strictHandler) GetPersonalRecord(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListTemplates operation middleware
+func (sh *strictHandler) ListTemplates(w http.ResponseWriter, r *http.Request, params ListTemplatesParams) {
+	var request ListTemplatesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListTemplates(ctx, request.(ListTemplatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTemplates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTemplatesResponseObject); ok {
+		if err := validResponse.VisitListTemplatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTemplate operation middleware
+func (sh *strictHandler) CreateTemplate(w http.ResponseWriter, r *http.Request) {
+	var request CreateTemplateRequestObject
+
+	var body CreateTemplateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateTemplate(ctx, request.(CreateTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTemplateResponseObject); ok {
+		if err := validResponse.VisitCreateTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteTemplateById operation middleware
+func (sh *strictHandler) DeleteTemplateById(w http.ResponseWriter, r *http.Request, id string) {
+	var request DeleteTemplateByIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteTemplateById(ctx, request.(DeleteTemplateByIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteTemplateById")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteTemplateByIdResponseObject); ok {
+		if err := validResponse.VisitDeleteTemplateByIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTemplateById operation middleware
+func (sh *strictHandler) GetTemplateById(w http.ResponseWriter, r *http.Request, id string) {
+	var request GetTemplateByIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTemplateById(ctx, request.(GetTemplateByIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTemplateById")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTemplateByIdResponseObject); ok {
+		if err := validResponse.VisitGetTemplateByIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateTemplateById operation middleware
+func (sh *strictHandler) UpdateTemplateById(w http.ResponseWriter, r *http.Request, id string) {
+	var request UpdateTemplateByIdRequestObject
+
+	request.Id = id
+
+	var body UpdateTemplateByIdJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateTemplateById(ctx, request.(UpdateTemplateByIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateTemplateById")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateTemplateByIdResponseObject); ok {
+		if err := validResponse.VisitUpdateTemplateByIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetNextWorkout operation middleware
+func (sh *strictHandler) GetNextWorkout(w http.ResponseWriter, r *http.Request, id string) {
+	var request GetNextWorkoutRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetNextWorkout(ctx, request.(GetNextWorkoutRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetNextWorkout")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetNextWorkoutResponseObject); ok {
+		if err := validResponse.VisitGetNextWorkoutResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetCurrentUser operation middleware
 func (sh *strictHandler) GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 	var request GetCurrentUserRequestObject
@@ -2027,44 +2866,59 @@ func (sh *strictHandler) UpdateCurrentUser(w http.ResponseWriter, r *http.Reques
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"Xd+v/zMA",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

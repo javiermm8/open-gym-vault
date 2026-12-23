@@ -1,6 +1,6 @@
 -- name: CreateSession :one
 INSERT INTO sessions (
-    user_id, session_type, start_time, end_time,
+    user_id, template_id, start_time, end_time,
     total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, client_s
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -32,5 +32,5 @@ FROM activities
 WHERE user_id_in_act = $1
   AND exercise_id = $2;
 
--- name: DeleteSessionByID :exec
-DELETE FROM sessions WHERE id = $1;
+-- name: DeleteSessionByID :execrows
+DELETE FROM sessions WHERE id = $1 AND user_id = $2;

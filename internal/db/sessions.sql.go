@@ -73,16 +73,16 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 
 const createSession = `-- name: CreateSession :one
 INSERT INTO sessions (
-    user_id, session_type, start_time, end_time,
+    user_id, template_id, start_time, end_time,
     total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, client_s
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, user_id, session_type, start_time, end_time, total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, created_at, last_updated_at, client_s
+RETURNING id, user_id, start_time, end_time, total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, created_at, last_updated_at, client_s, template_id
 `
 
 type CreateSessionParams struct {
 	UserID                 string             `json:"user_id"`
-	SessionType            string             `json:"session_type"`
+	TemplateID             pgtype.Text        `json:"template_id"`
 	StartTime              pgtype.Timestamptz `json:"start_time"`
 	EndTime                pgtype.Timestamptz `json:"end_time"`
 	TotalTime              pgtype.Interval    `json:"total_time"`
@@ -96,7 +96,7 @@ type CreateSessionParams struct {
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error) {
 	row := q.db.QueryRow(ctx, createSession,
 		arg.UserID,
-		arg.SessionType,
+		arg.TemplateID,
 		arg.StartTime,
 		arg.EndTime,
 		arg.TotalTime,
@@ -110,7 +110,6 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
-		&i.SessionType,
 		&i.StartTime,
 		&i.EndTime,
 		&i.TotalTime,
@@ -121,17 +120,26 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 		&i.CreatedAt,
 		&i.LastUpdatedAt,
 		&i.ClientS,
+		&i.TemplateID,
 	)
 	return i, err
 }
 
-const deleteSessionByID = `-- name: DeleteSessionByID :exec
-DELETE FROM sessions WHERE id = $1
+const deleteSessionByID = `-- name: DeleteSessionByID :execrows
+DELETE FROM sessions WHERE id = $1 AND user_id = $2
 `
 
-func (q *Queries) DeleteSessionByID(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, deleteSessionByID, id)
-	return err
+type DeleteSessionByIDParams struct {
+	ID     string `json:"id"`
+	UserID string `json:"user_id"`
+}
+
+func (q *Queries) DeleteSessionByID(ctx context.Context, arg DeleteSessionByIDParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSessionByID, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getMaxWeightByExerciseID = `-- name: GetMaxWeightByExerciseID :one
@@ -154,7 +162,7 @@ func (q *Queries) GetMaxWeightByExerciseID(ctx context.Context, arg GetMaxWeight
 }
 
 const getSessionByID = `-- name: GetSessionByID :one
-SELECT id, user_id, session_type, start_time, end_time, total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, created_at, last_updated_at, client_s FROM sessions WHERE id = $1
+SELECT id, user_id, start_time, end_time, total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, created_at, last_updated_at, client_s, template_id FROM sessions WHERE id = $1
 `
 
 func (q *Queries) GetSessionByID(ctx context.Context, id string) (Session, error) {
@@ -163,7 +171,6 @@ func (q *Queries) GetSessionByID(ctx context.Context, id string) (Session, error
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
-		&i.SessionType,
 		&i.StartTime,
 		&i.EndTime,
 		&i.TotalTime,
@@ -174,6 +181,7 @@ func (q *Queries) GetSessionByID(ctx context.Context, id string) (Session, error
 		&i.CreatedAt,
 		&i.LastUpdatedAt,
 		&i.ClientS,
+		&i.TemplateID,
 	)
 	return i, err
 }
@@ -259,7 +267,7 @@ func (q *Queries) ListActivitiesByUser(ctx context.Context, userIDInAct string) 
 }
 
 const listSessionsByUser = `-- name: ListSessionsByUser :many
-SELECT id, user_id, session_type, start_time, end_time, total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, created_at, last_updated_at, client_s FROM sessions WHERE user_id = $1 ORDER BY start_time DESC
+SELECT id, user_id, start_time, end_time, total_time, total_weight, overall_perceived_effort, burned_cals, user_notes, created_at, last_updated_at, client_s, template_id FROM sessions WHERE user_id = $1 ORDER BY start_time DESC
 `
 
 func (q *Queries) ListSessionsByUser(ctx context.Context, userID string) ([]Session, error) {
@@ -274,7 +282,6 @@ func (q *Queries) ListSessionsByUser(ctx context.Context, userID string) ([]Sess
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
-			&i.SessionType,
 			&i.StartTime,
 			&i.EndTime,
 			&i.TotalTime,
@@ -285,6 +292,7 @@ func (q *Queries) ListSessionsByUser(ctx context.Context, userID string) ([]Sess
 			&i.CreatedAt,
 			&i.LastUpdatedAt,
 			&i.ClientS,
+			&i.TemplateID,
 		); err != nil {
 			return nil, err
 		}

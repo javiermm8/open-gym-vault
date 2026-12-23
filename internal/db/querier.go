@@ -16,6 +16,8 @@ type Querier interface {
 	CreateCustomExercise(ctx context.Context, arg CreateCustomExerciseParams) (Exercise, error)
 	CreateGlobalExercise(ctx context.Context, arg CreateGlobalExerciseParams) (Exercise, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
+	CreateTemplate(ctx context.Context, arg CreateTemplateParams) (Template, error)
+	CreateTemplateActivity(ctx context.Context, arg CreateTemplateActivityParams) (TemplateActivity, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	// Deletes every activity belonging to any of the user's sessions. Needed
 	// before deleting the user's custom exercises, since activities.exercise_id
@@ -29,12 +31,15 @@ type Querier interface {
 	// DeleteActivitiesByUser so no activity still references them.
 	DeleteExercisesByUser(ctx context.Context, userID pgtype.Text) error
 	DeleteExpiredAuthTokens(ctx context.Context) error
-	DeleteSessionByID(ctx context.Context, id string) error
+	DeleteSessionByID(ctx context.Context, arg DeleteSessionByIDParams) (int64, error)
+	DeleteTemplateActivities(ctx context.Context, templateID string) error
+	DeleteTemplateByID(ctx context.Context, arg DeleteTemplateByIDParams) (int64, error)
 	DeleteUser(ctx context.Context, id string) error
 	GetAuthTokenByHash(ctx context.Context, tokenHash string) (AuthToken, error)
 	GetExerciseByID(ctx context.Context, id string) (Exercise, error)
 	GetMaxWeightByExerciseID(ctx context.Context, arg GetMaxWeightByExerciseIDParams) (int32, error)
 	GetSessionByID(ctx context.Context, id string) (Session, error)
+	GetTemplateByID(ctx context.Context, id string) (Template, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
 	ListActivitiesBySession(ctx context.Context, sessionID string) ([]Activity, error)
@@ -42,9 +47,15 @@ type Querier interface {
 	// Global exercises plus this user's own custom ones.
 	ListExercisesForUser(ctx context.Context, userID pgtype.Text) ([]Exercise, error)
 	ListGlobalExercises(ctx context.Context) ([]Exercise, error)
+	// Every exercise set logged in sessions based on this template, newest session first.
+	ListPerformedSetsByTemplate(ctx context.Context, templateID pgtype.Text) ([]ListPerformedSetsByTemplateRow, error)
 	ListSessionsByUser(ctx context.Context, userID string) ([]Session, error)
+	ListTemplateActivities(ctx context.Context, templateID string) ([]TemplateActivity, error)
+	ListTemplateActivitiesByUser(ctx context.Context, userID string) ([]TemplateActivity, error)
+	ListTemplatesByUser(ctx context.Context, userID string) ([]Template, error)
 	RefreshAuthTokenExpiry(ctx context.Context, arg RefreshAuthTokenExpiryParams) error
 	UpdatePasswordHashByID(ctx context.Context, arg UpdatePasswordHashByIDParams) error
+	UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) (Template, error)
 	UpdateUserByID(ctx context.Context, arg UpdateUserByIDParams) (User, error)
 }
 

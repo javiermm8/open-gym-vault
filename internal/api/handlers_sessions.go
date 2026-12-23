@@ -11,19 +11,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/javiermm8/open-gym-vault/internal/api/gen"
+	"github.com/javiermm8/open-gym-vault/internal/db"
 	"github.com/javiermm8/open-gym-vault/internal/persistence"
 )
 
 func (s *Server) CreateSession(ctx context.Context, r gen.CreateSessionRequestObject) (gen.CreateSessionResponseObject, error) {
 
 	// Validate request
-	if r.Body.SessionType == "" {
-		return gen.CreateSession400JSONResponse{
-			BadRequestJSONResponse: gen.BadRequestJSONResponse{
-				Error: "session_type is required",
-			},
-		}, nil
-	}
 	if r.Body.EndTime.Before(r.Body.StartTime) {
 		return gen.CreateSession400JSONResponse{
 			BadRequestJSONResponse: gen.BadRequestJSONResponse{
@@ -103,9 +97,24 @@ func (s *Server) CreateSession(ctx context.Context, r gen.CreateSessionRequestOb
 		}, nil
 	}
 
+	if r.Body.TemplateId != nil {
+		owned, _, err := s.queryOwnedTemplate(ctx, *r.Body.TemplateId)
+		if err != nil {
+			log.Printf("500 at CreateSession: %v", err)
+			return nil, err
+		}
+		if !owned {
+			return gen.CreateSession400JSONResponse{
+				BadRequestJSONResponse: gen.BadRequestJSONResponse{
+					Error: "template_id must be the id of one of your templates, or null for a free workout",
+				},
+			}, nil
+		}
+	}
+
 	session, activitiesDB, err := s.store.CreateSessionWithActivities(ctx, persistence.NewSession{
 		UserID:                 AuthenticateUserID(ctx),
-		SessionType:            r.Body.SessionType,
+		TemplateID:             r.Body.TemplateId,
 		StartTime:              r.Body.StartTime,
 		EndTime:                r.Body.EndTime,
 		OverallPerceivedEffort: ToInt32Ptr(r.Body.OverallPerceivedEffort),
@@ -146,6 +155,7 @@ func (s *Server) CreateSession(ctx context.Context, r gen.CreateSessionRequestOb
 
 	return gen.CreateSession201JSONResponse{
 		Id:                     &session.ID,
+		TemplateId:             persistence.FromPgTextPtr(session.TemplateID),
 		UserId:                 &session.UserID,
 		StartTime:              &session.StartTime.Time,
 		EndTime:                &session.EndTime.Time,
@@ -188,9 +198,9 @@ func (s *Server) ListSessions(ctx context.Context, r gen.ListSessionsRequestObje
 	sessionResponses := make([]gen.SessionResponse, len(sessions))
 	for i, n := range sessions {
 		sessionResponses[i] = gen.SessionResponse{
-			Id:          &n.ID,
-			SessionType: &n.SessionType,
-			ClientS:     clientSFromDB(n.ClientS),
+			Id:         &n.ID,
+			TemplateId: persistence.FromPgTextPtr(n.TemplateID),
+			ClientS:    clientSFromDB(n.ClientS),
 		}
 		if full {
 			activities, ok := activitiesBySession[n.ID]
@@ -257,7 +267,7 @@ func (s *Server) GetSessionById(ctx context.Context, r gen.GetSessionByIdRequest
 		EndTime:                &session.EndTime.Time,
 		Id:                     &session.ID,
 		OverallPerceivedEffort: FromInt32Ptr(persistence.FromPgInt4Ptr(session.OverallPerceivedEffort)),
-		SessionType:            &session.SessionType,
+		TemplateId:             persistence.FromPgTextPtr(session.TemplateID),
 		StartTime:              &session.StartTime.Time,
 		TotalTimeSeconds:       TotalTimeToPtr(int64(persistence.FromPgInterval(session.TotalTime) / time.Second)),
 		TotalWeight:            TotalWeightToPtr(session.TotalWeight),
@@ -283,21 +293,19 @@ func (s *Server) DeleteSessionById(ctx context.Context, r gen.DeleteSessionByIdR
 		}, nil
 	}
 
-	session, _, err := s.store.QuerySession(ctx, r.Id)
+	deleted, err := s.store.Queries.DeleteSessionByID(ctx, db.DeleteSessionByIDParams{
+		ID:     r.Id,
+		UserID: AuthenticateUserID(ctx),
+	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return gen.DeleteSessionById403JSONResponse{
-				Error: "forbidden",
-			}, nil
-		}
-		log.Printf("500 at DeleteSessionById: QuerySession: %v", err)
+		log.Printf("500 at DeleteSessionById: %v", err)
 		return nil, err
 	}
-
-	err = s.store.Queries.DeleteSessionByID(ctx, session.ID)
-	if err != nil {
-		log.Printf("500 at DeleteSessionById: DeleteSessionByID: %v", err)
-		return nil, err
+	// Either it doesn't exist or it belongs to another user
+	if deleted == 0 {
+		return gen.DeleteSessionById403JSONResponse{
+			Error: "forbidden",
+		}, nil
 	}
 
 	return gen.DeleteSessionById204Response{}, nil

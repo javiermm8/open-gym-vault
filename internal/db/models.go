@@ -48,7 +48,6 @@ type Exercise struct {
 type Session struct {
 	ID                     string             `json:"id"`
 	UserID                 string             `json:"user_id"`
-	SessionType            string             `json:"session_type"`
 	StartTime              pgtype.Timestamptz `json:"start_time"`
 	EndTime                pgtype.Timestamptz `json:"end_time"`
 	TotalTime              pgtype.Interval    `json:"total_time"`
@@ -59,6 +58,34 @@ type Session struct {
 	CreatedAt              pgtype.Timestamptz `json:"created_at"`
 	LastUpdatedAt          pgtype.Timestamptz `json:"last_updated_at"`
 	ClientS                []byte             `json:"client_s"`
+	TemplateID             pgtype.Text        `json:"template_id"`
+}
+
+type Template struct {
+	ID            string             `json:"id"`
+	UserID        string             `json:"user_id"`
+	Name          string             `json:"name"`
+	UserNotes     pgtype.Text        `json:"user_notes"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	LastUpdatedAt pgtype.Timestamptz `json:"last_updated_at"`
+	ClientS       []byte             `json:"client_s"`
+}
+
+type TemplateActivity struct {
+	ID              string             `json:"id"`
+	TemplateID      string             `json:"template_id"`
+	ExerciseID      pgtype.Text        `json:"exercise_id"`
+	ActivityType    string             `json:"activity_type"`
+	Reps            pgtype.Int4        `json:"reps"`
+	Weight          pgtype.Numeric     `json:"weight"`
+	DurationSeconds pgtype.Int4        `json:"duration_seconds"`
+	EverySessions   pgtype.Int4        `json:"every_sessions"`
+	WeightIncrement pgtype.Numeric     `json:"weight_increment"`
+	RepsIncrement   pgtype.Int4        `json:"reps_increment"`
+	MaxReps         pgtype.Int4        `json:"max_reps"`
+	TargetsSetAt    pgtype.Timestamptz `json:"targets_set_at"`
+	SortOrder       int32              `json:"sort_order"`
+	ClientS         []byte             `json:"client_s"`
 }
 
 type User struct {
