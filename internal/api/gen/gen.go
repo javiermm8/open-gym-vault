@@ -249,15 +249,12 @@ type ServerInterface interface {
 	// ListExercises Get a user's custom and global exercises
 	// (GET /exercises)
 	ListExercises(w http.ResponseWriter, r *http.Request, params ListExercisesParams)
+	// CreateExercise Create a custom exercise that can later be used in activities
+	// (POST /exercises)
+	CreateExercise(w http.ResponseWriter, r *http.Request)
 	// GetExerciseById Get a single exercise by ID
 	// (GET /exercises/{id})
 	GetExerciseById(w http.ResponseWriter, r *http.Request, id string)
-	// CreateExercise Create a custom exercise that can later be used in activities
-	// (POST /new_exercise)
-	CreateExercise(w http.ResponseWriter, r *http.Request)
-	// CreateSession Save a workout session with its activities
-	// (POST /new_session)
-	CreateSession(w http.ResponseWriter, r *http.Request)
 	// ServeOpenAPIDocs Get the openapi html docs
 	// (GET /openapi)
 	ServeOpenAPIDocs(w http.ResponseWriter, r *http.Request)
@@ -267,6 +264,9 @@ type ServerInterface interface {
 	// ListSessions Get a user's saved sessions
 	// (GET /sessions)
 	ListSessions(w http.ResponseWriter, r *http.Request, params ListSessionsParams)
+	// CreateSession Save a workout session with its activities
+	// (POST /sessions)
+	CreateSession(w http.ResponseWriter, r *http.Request)
 	// DeleteSessionById Delete a session by its ID, including its activities.
 	// (DELETE /sessions/{id})
 	DeleteSessionById(w http.ResponseWriter, r *http.Request, id string)
@@ -382,6 +382,20 @@ func (siw *ServerInterfaceWrapper) ListExercises(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// CreateExercise operation middleware
+func (siw *ServerInterfaceWrapper) CreateExercise(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateExercise(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetExerciseById operation middleware
 func (siw *ServerInterfaceWrapper) GetExerciseById(w http.ResponseWriter, r *http.Request) {
 
@@ -399,34 +413,6 @@ func (siw *ServerInterfaceWrapper) GetExerciseById(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetExerciseById(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CreateExercise operation middleware
-func (siw *ServerInterfaceWrapper) CreateExercise(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateExercise(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CreateSession operation middleware
-func (siw *ServerInterfaceWrapper) CreateSession(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateSession(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -488,6 +474,20 @@ func (siw *ServerInterfaceWrapper) ListSessions(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListSessions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSession operation middleware
+func (siw *ServerInterfaceWrapper) CreateSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSession(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -729,11 +729,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.LoginUser)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/logout", wrapper.LogoutUser)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/change_password", wrapper.ChangePassword)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/new_session", wrapper.CreateSession)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/new_exercise", wrapper.CreateExercise)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/exercises", wrapper.ListExercises)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/exercises", wrapper.CreateExercise)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/exercises/{id}", wrapper.GetExerciseById)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sessions", wrapper.ListSessions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sessions", wrapper.CreateSession)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sessions/{id}", wrapper.DeleteSessionById)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sessions/{id}", wrapper.GetSessionById)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/users/me", wrapper.GetCurrentUser)
@@ -964,70 +964,6 @@ func (response ListExercises401JSONResponse) VisitListExercisesResponse(w http.R
 	return err
 }
 
-type GetExerciseByIdRequestObject struct {
-	Id string `json:"id"`
-}
-
-type GetExerciseByIdResponseObject interface {
-	VisitGetExerciseByIdResponse(w http.ResponseWriter) error
-}
-
-type GetExerciseById200JSONResponse ExerciseResponse
-
-func (response GetExerciseById200JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetExerciseById400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response GetExerciseById400JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetExerciseById401JSONResponse struct{ UnauthorizedJSONResponse }
-
-func (response GetExerciseById401JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetExerciseById403JSONResponse Error
-
-func (response GetExerciseById403JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type CreateExerciseRequestObject struct {
 	Body *CreateExerciseJSONRequestBody
 }
@@ -1092,31 +1028,31 @@ func (response CreateExercise409JSONResponse) VisitCreateExerciseResponse(w http
 	return err
 }
 
-type CreateSessionRequestObject struct {
-	Body *CreateSessionJSONRequestBody
+type GetExerciseByIdRequestObject struct {
+	Id string `json:"id"`
 }
 
-type CreateSessionResponseObject interface {
-	VisitCreateSessionResponse(w http.ResponseWriter) error
+type GetExerciseByIdResponseObject interface {
+	VisitGetExerciseByIdResponse(w http.ResponseWriter) error
 }
 
-type CreateSession201JSONResponse SessionResponse
+type GetExerciseById200JSONResponse ExerciseResponse
 
-func (response CreateSession201JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+func (response GetExerciseById200JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(201)
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
 }
 
-type CreateSession400JSONResponse struct{ BadRequestJSONResponse }
+type GetExerciseById400JSONResponse struct{ BadRequestJSONResponse }
 
-func (response CreateSession400JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+func (response GetExerciseById400JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1128,9 +1064,9 @@ func (response CreateSession400JSONResponse) VisitCreateSessionResponse(w http.R
 	return err
 }
 
-type CreateSession401JSONResponse struct{ UnauthorizedJSONResponse }
+type GetExerciseById401JSONResponse struct{ UnauthorizedJSONResponse }
 
-func (response CreateSession401JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+func (response GetExerciseById401JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1138,6 +1074,20 @@ func (response CreateSession401JSONResponse) VisitCreateSessionResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseById403JSONResponse Error
+
+func (response GetExerciseById403JSONResponse) VisitGetExerciseByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1223,6 +1173,56 @@ func (response ListSessions204Response) VisitListSessionsResponse(w http.Respons
 type ListSessions401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response ListSessions401JSONResponse) VisitListSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSessionRequestObject struct {
+	Body *CreateSessionJSONRequestBody
+}
+
+type CreateSessionResponseObject interface {
+	VisitCreateSessionResponse(w http.ResponseWriter) error
+}
+
+type CreateSession201JSONResponse SessionResponse
+
+func (response CreateSession201JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSession400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateSession400JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSession401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateSession401JSONResponse) VisitCreateSessionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1510,15 +1510,12 @@ type StrictServerInterface interface {
 	// ListExercises Get a user's custom and global exercises
 	// (GET /exercises)
 	ListExercises(ctx context.Context, request ListExercisesRequestObject) (ListExercisesResponseObject, error)
+	// CreateExercise Create a custom exercise that can later be used in activities
+	// (POST /exercises)
+	CreateExercise(ctx context.Context, request CreateExerciseRequestObject) (CreateExerciseResponseObject, error)
 	// GetExerciseById Get a single exercise by ID
 	// (GET /exercises/{id})
 	GetExerciseById(ctx context.Context, request GetExerciseByIdRequestObject) (GetExerciseByIdResponseObject, error)
-	// CreateExercise Create a custom exercise that can later be used in activities
-	// (POST /new_exercise)
-	CreateExercise(ctx context.Context, request CreateExerciseRequestObject) (CreateExerciseResponseObject, error)
-	// CreateSession Save a workout session with its activities
-	// (POST /new_session)
-	CreateSession(ctx context.Context, request CreateSessionRequestObject) (CreateSessionResponseObject, error)
 	// ServeOpenAPIDocs Get the openapi html docs
 	// (GET /openapi)
 	ServeOpenAPIDocs(ctx context.Context, request ServeOpenAPIDocsRequestObject) (ServeOpenAPIDocsResponseObject, error)
@@ -1528,6 +1525,9 @@ type StrictServerInterface interface {
 	// ListSessions Get a user's saved sessions
 	// (GET /sessions)
 	ListSessions(ctx context.Context, request ListSessionsRequestObject) (ListSessionsResponseObject, error)
+	// CreateSession Save a workout session with its activities
+	// (POST /sessions)
+	CreateSession(ctx context.Context, request CreateSessionRequestObject) (CreateSessionResponseObject, error)
 	// DeleteSessionById Delete a session by its ID, including its activities.
 	// (DELETE /sessions/{id})
 	DeleteSessionById(ctx context.Context, request DeleteSessionByIdRequestObject) (DeleteSessionByIdResponseObject, error)
@@ -1727,32 +1727,6 @@ func (sh *strictHandler) ListExercises(w http.ResponseWriter, r *http.Request, p
 	}
 }
 
-// GetExerciseById operation middleware
-func (sh *strictHandler) GetExerciseById(w http.ResponseWriter, r *http.Request, id string) {
-	var request GetExerciseByIdRequestObject
-
-	request.Id = id
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.GetExerciseById(ctx, request.(GetExerciseByIdRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetExerciseById")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(GetExerciseByIdResponseObject); ok {
-		if err := validResponse.VisitGetExerciseByIdResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
 // CreateExercise operation middleware
 func (sh *strictHandler) CreateExercise(w http.ResponseWriter, r *http.Request) {
 	var request CreateExerciseRequestObject
@@ -1784,30 +1758,25 @@ func (sh *strictHandler) CreateExercise(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
-// CreateSession operation middleware
-func (sh *strictHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
-	var request CreateSessionRequestObject
+// GetExerciseById operation middleware
+func (sh *strictHandler) GetExerciseById(w http.ResponseWriter, r *http.Request, id string) {
+	var request GetExerciseByIdRequestObject
 
-	var body CreateSessionJSONRequestBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
+	request.Id = id
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.CreateSession(ctx, request.(CreateSessionRequestObject))
+		return sh.ssi.GetExerciseById(ctx, request.(GetExerciseByIdRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "CreateSession")
+		handler = middleware(handler, "GetExerciseById")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(CreateSessionResponseObject); ok {
-		if err := validResponse.VisitCreateSessionResponse(w); err != nil {
+	} else if validResponse, ok := response.(GetExerciseByIdResponseObject); ok {
+		if err := validResponse.VisitGetExerciseByIdResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -1882,6 +1851,37 @@ func (sh *strictHandler) ListSessions(w http.ResponseWriter, r *http.Request, pa
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListSessionsResponseObject); ok {
 		if err := validResponse.VisitListSessionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSession operation middleware
+func (sh *strictHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
+	var request CreateSessionRequestObject
+
+	var body CreateSessionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSession(ctx, request.(CreateSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSessionResponseObject); ok {
+		if err := validResponse.VisitCreateSessionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2027,44 +2027,44 @@ func (sh *strictHandler) UpdateCurrentUser(w http.ResponseWriter, r *http.Reques
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"3WMTa7D9rohZakEndERX96v/DAA=",
+	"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",
+	"Xd+v/zMA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

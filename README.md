@@ -114,7 +114,7 @@ _(Obviously dummy credentials)_
 /auth/register example:
 ![](/docs/assets/register.png)
 
-/new_session example:
+POST /sessions example:
 ![](/docs/assets/new_session.png)
 
 The rate limiter surviving an attack:
