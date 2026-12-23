@@ -143,10 +143,11 @@ func (q *Queries) DeleteSessionByID(ctx context.Context, arg DeleteSessionByIDPa
 }
 
 const getMaxWeightByExerciseID = `-- name: GetMaxWeightByExerciseID :one
-SELECT COALESCE(ROUND(MAX(weight)), 0)::integer
+SELECT COALESCE(MAX(weight), 0)::float8
 FROM activities
 WHERE user_id_in_act = $1
   AND exercise_id = $2
+  AND activity_type = 'exercise' AND reps > 0
 `
 
 type GetMaxWeightByExerciseIDParams struct {
@@ -154,9 +155,9 @@ type GetMaxWeightByExerciseIDParams struct {
 	ExerciseID  pgtype.Text `json:"exercise_id"`
 }
 
-func (q *Queries) GetMaxWeightByExerciseID(ctx context.Context, arg GetMaxWeightByExerciseIDParams) (int32, error) {
+func (q *Queries) GetMaxWeightByExerciseID(ctx context.Context, arg GetMaxWeightByExerciseIDParams) (float64, error) {
 	row := q.db.QueryRow(ctx, getMaxWeightByExerciseID, arg.UserIDInAct, arg.ExerciseID)
-	var column_1 int32
+	var column_1 float64
 	err := row.Scan(&column_1)
 	return column_1, err
 }

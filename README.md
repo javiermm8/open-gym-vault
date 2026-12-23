@@ -8,7 +8,7 @@ A simple but scalable and extremely customizable gym tracker.
 At its core its just a REST API to modify a database. You save your gym sessions so you can retrieve them later and get stats about them to enhance your gym experience. There's also a client_s field(which stands for client stuff, I know, very sophisticated) which stores whatever json blob you provide. This can be used by clients to expand open-gym-vault's functionality. For example, someone might want to make a gameified client, so they could store ranks, pets or whatever they want in that field and retrieve it later.
 
 > [!NOTE]
-> OpenGymVault is on a very early stage of development, the stats engine is closer to a placeholder than an actual feature(I wanted to calculate personal records so I added it in quickly) and client_s isn't used to its full potential. The idea for the future is to modularize it more so forking and adapting OpenGymVault to your necessities is trivial or altogether unnecessary. 
+> OpenGymVault is on a very early stage of development and client_s isn't used to its full potential. The idea for the future is to modularize it more so forking and adapting OpenGymVault to your necessities is trivial or altogether unnecessary.
 
 ## Why does this exist?
 I didn't want to pay $90/year for one of the millions of saas apps on the App Store. They're essentially just gym-themed excel spreadsheets, so I'm making my own. It's also the perfect opportunity for me to take a shot at building something actually production ready, it's simple and it's something I would use almost every day.
@@ -18,6 +18,7 @@ I didn't want to pay $90/year for one of the millions of saas apps on the App St
 - Save your sessions with their exercises, rests and anything else you do in them
 - Workout templates: save them once, then pull, edit or delete them at any time
 - Progressive overload: set a rate per template activity(like 1.25kg every two sessions, or reps first and then weight) and get your next workout already filled in
+- Stats to build graphs with: progress per exercise, personal records, streaks, plateaus and more
 - Persistence through a Postgres database
 - Redis based rate limiter, supports multiple replicas
 - Authorization with Bearer token or cookie supported
@@ -63,6 +64,23 @@ It follows what you actually lifted, not what it suggested. If you went heavier 
 | PUT /templates/{id} | Replace a template, activities included |
 | DELETE /templates/{id} | Delete a template, the sessions you did with it are kept |
 | GET /templates/{id}/next | Get your next workout |
+
+## What stats are there?
+| Endpoint | What it does |
+|---|---|
+| GET /stats/exercises/{id}/progress | One point per session with the top weight, estimated 1RM, volume, reps and sets, ready for a graph |
+| GET /stats/exercises/{id}/records | Heaviest weight, best estimated 1RM, best session volume and most reps at each weight |
+| GET /stats/exercises | Totals, average effort and average rest per exercise, most trained first |
+| GET /stats/overview | Totals and averages of all your training |
+| GET /stats/activity | Sessions, time and volume per week or month (?interval=month) |
+| GET /stats/consistency | Weekly streaks and average sessions per week |
+| GET /stats/plateaus | Exercises you haven't improved at in the last 5 sessions (?sessions=5) |
+| GET /stats/templates/{id} | How many times you've done a template, with the time and volume of each session |
+| GET /stats/personal_record/{id} | Just the heaviest weight |
+
+progress, exercises, overview, activity and templates accept from and to to limit the dates. activity and consistency accept tz (like Europe/Madrid) to know when your weeks start, it's UTC by default.
+
+The estimated 1RM uses the Epley formula, so take it with a grain of salt on sets with a lot of reps. Sets with 0 reps are ignored.
 
 ## What did I build it with?
 - Languages: Go for basically everything, SQL for migrations and queries(that sqlc translates into go code) and YAML for the openapi spec(that oapi-codegen translates into go code)

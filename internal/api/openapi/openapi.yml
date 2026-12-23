@@ -468,7 +468,203 @@ paths:
                 type: object
                 properties:
                   max_weight:
-                    type: integer
+                    type: number
+                    format: double
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/overview:
+    get:
+      operationId: getOverviewStats
+      summary: Get totals and averages of all your training
+      parameters:
+        - $ref: "#/components/parameters/FromParam"
+        - $ref: "#/components/parameters/ToParam"
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverviewStatsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/activity:
+    get:
+      operationId: getActivityStats
+      summary: Get your training grouped by week or month, oldest first
+      description: >-
+        Weeks start on Monday. Periods without sessions between the first and the last one are included as zeros.
+      parameters:
+        - $ref: "#/components/parameters/FromParam"
+        - $ref: "#/components/parameters/ToParam"
+        - $ref: "#/components/parameters/TimezoneParam"
+        - name: interval
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [week, month]
+            default: week
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityStatsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/consistency:
+    get:
+      operationId: getConsistencyStats
+      summary: Get your weekly streaks and average sessions per week
+      description: >-
+        A streak is a run of weeks with at least one session. The current week only counts once you train.
+      parameters:
+        - $ref: "#/components/parameters/TimezoneParam"
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsistencyStatsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/plateaus:
+    get:
+      operationId: listPlateaus
+      summary: Get the exercises you have stopped improving at
+      description: >-
+        Compares the best estimated one-rep max of each session, or the reps for exercises without weight.
+      parameters:
+        - name: sessions
+          in: query
+          description: How many sessions without improving count as a plateau
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 5
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPlateausResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/exercises:
+    get:
+      operationId: listExerciseStats
+      summary: Get totals and averages per exercise, most trained first
+      parameters:
+        - $ref: "#/components/parameters/FromParam"
+        - $ref: "#/components/parameters/ToParam"
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListExerciseStatsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/exercises/{id}/progress:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getExerciseProgress
+      summary: Get one point per session for an exercise, oldest first
+      description: >-
+        Made to build graphs.
+      parameters:
+        - $ref: "#/components/parameters/FromParam"
+        - $ref: "#/components/parameters/ToParam"
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseProgressResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/exercises/{id}/records:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getExerciseRecords
+      summary: Get your personal records for an exercise
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseRecordsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /stats/templates/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getTemplateStats
+      summary: Get how many times a template was done and the totals of each session
+      parameters:
+        - $ref: "#/components/parameters/FromParam"
+        - $ref: "#/components/parameters/ToParam"
+      responses:
+        "200":
+          description: Responds with the stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateStatsResponse"
+        "403":
+          description: No template with the provided id found or the user is unauthorized to access it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "400":
@@ -507,6 +703,29 @@ components:
       schema:
         type: boolean
         default: false
+    FromParam:
+      name: from
+      in: query
+      description: Only include sessions that started at or after this time
+      required: false
+      schema:
+        type: string
+        format: date-time
+    ToParam:
+      name: to
+      in: query
+      description: Only include sessions that started before this time
+      required: false
+      schema:
+        type: string
+        format: date-time
+    TimezoneParam:
+      name: tz
+      in: query
+      description: Timezone used to decide which day a session belongs to, like Europe/Madrid. UTC by default
+      required: false
+      schema:
+        type: string
 
   schemas:
     Error:
@@ -890,6 +1109,222 @@ components:
       type: array
       items:
         $ref: '#/components/schemas/TemplateResponse'
+
+    OverviewStatsResponse:
+      type: object
+      properties:
+        sessions:
+          type: integer
+        total_time_seconds:
+          type: integer
+        volume:
+          type: number
+          format: double
+        sets:
+          type: integer
+        reps:
+          type: integer
+        average_session_seconds:
+          type: ["number", "null"]
+          format: double
+        average_perceived_effort:
+          type: ["number", "null"]
+          format: double
+      required: [sessions, total_time_seconds, volume, sets, reps]
+
+    ActivityPeriod:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+        sessions:
+          type: integer
+        total_time_seconds:
+          type: integer
+        volume:
+          type: number
+          format: double
+      required: [period_start, sessions, total_time_seconds, volume]
+
+    ActivityStatsResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/ActivityPeriod'
+
+    ConsistencyStatsResponse:
+      type: object
+      properties:
+        current_streak_weeks:
+          type: integer
+        longest_streak_weeks:
+          type: integer
+        average_sessions_per_week:
+          type: number
+          format: double
+      required: [current_streak_weeks, longest_streak_weeks, average_sessions_per_week]
+
+    Plateau:
+      type: object
+      properties:
+        exercise_id:
+          type: string
+        exercise_name:
+          type: string
+        best_estimated_1rm:
+          type: number
+          format: double
+        best_date:
+          type: string
+          format: date-time
+        last_performed:
+          type: string
+          format: date-time
+        sessions_since_best:
+          type: integer
+      required: [exercise_id, exercise_name, best_estimated_1rm, best_date, last_performed, sessions_since_best]
+
+    ListPlateausResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/Plateau'
+
+    ExerciseStats:
+      type: object
+      properties:
+        exercise_id:
+          type: string
+        exercise_name:
+          type: string
+        sessions:
+          type: integer
+        sets:
+          type: integer
+        reps:
+          type: integer
+        volume:
+          type: number
+          format: double
+        last_performed:
+          type: string
+          format: date-time
+        average_perceived_effort:
+          type: ["number", "null"]
+          format: double
+        average_rest_seconds:
+          type: ["number", "null"]
+          format: double
+      required: [exercise_id, exercise_name, sessions, sets, reps, volume, last_performed]
+
+    ListExerciseStatsResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/ExerciseStats'
+
+    ExerciseProgressPoint:
+      type: object
+      properties:
+        session_id:
+          type: string
+        date:
+          type: string
+          format: date-time
+        top_weight:
+          type: number
+          format: double
+        top_weight_reps:
+          type: integer
+        estimated_1rm:
+          type: number
+          format: double
+        volume:
+          type: number
+          format: double
+        total_reps:
+          type: integer
+        sets:
+          type: integer
+      required: [session_id, date, top_weight, top_weight_reps, estimated_1rm, volume, total_reps, sets]
+
+    ExerciseProgressResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/ExerciseProgressPoint'
+
+    SetRecord:
+      type: object
+      properties:
+        session_id:
+          type: string
+        date:
+          type: string
+          format: date-time
+        weight:
+          type: number
+          format: double
+        reps:
+          type: integer
+        estimated_1rm:
+          type: number
+          format: double
+      required: [session_id, date, weight, reps, estimated_1rm]
+
+    VolumeRecord:
+      type: object
+      properties:
+        session_id:
+          type: string
+        date:
+          type: string
+          format: date-time
+        volume:
+          type: number
+          format: double
+      required: [session_id, date, volume]
+
+    ExerciseRecordsResponse:
+      type: object
+      properties:
+        heaviest_weight:
+          $ref: '#/components/schemas/SetRecord'
+        best_estimated_1rm:
+          $ref: '#/components/schemas/SetRecord'
+        best_session_volume:
+          $ref: '#/components/schemas/VolumeRecord'
+        most_reps_by_weight:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetRecord'
+      required: [most_reps_by_weight]
+
+    TemplateSessionStats:
+      type: object
+      properties:
+        session_id:
+          type: string
+        date:
+          type: string
+          format: date-time
+        total_time_seconds:
+          type: integer
+        volume:
+          type: number
+          format: double
+      required: [session_id, date, total_time_seconds, volume]
+
+    TemplateStatsResponse:
+      type: object
+      properties:
+        times_done:
+          type: integer
+        last_done:
+          type: ["string", "null"]
+          format: date-time
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateSessionStats'
+      required: [times_done, sessions]
 
     UserResponse:
       type: object

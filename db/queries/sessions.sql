@@ -27,10 +27,11 @@ SELECT * FROM activities WHERE session_id = $1 ORDER BY sort_order;
 SELECT * FROM activities WHERE user_id_in_act = $1 ORDER BY session_id, sort_order;
 
 -- name: GetMaxWeightByExerciseID :one
-SELECT COALESCE(ROUND(MAX(weight)), 0)::integer
+SELECT COALESCE(MAX(weight), 0)::float8
 FROM activities
 WHERE user_id_in_act = $1
-  AND exercise_id = $2;
+  AND exercise_id = $2
+  AND activity_type = 'exercise' AND reps > 0;
 
 -- name: DeleteSessionByID :execrows
 DELETE FROM sessions WHERE id = $1 AND user_id = $2;

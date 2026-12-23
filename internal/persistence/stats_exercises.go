@@ -8,7 +8,7 @@ import (
 	"github.com/javiermm8/open-gym-vault/internal/db"
 )
 
-func (s *Store) CalculatePR(ctx context.Context, userID, exerciseID string) (int, error) {
+func (s *Store) CalculatePR(ctx context.Context, userID, exerciseID string) (float64, error) {
 	pr, err := s.Queries.GetMaxWeightByExerciseID(ctx, db.GetMaxWeightByExerciseIDParams{
 		UserIDInAct: userID,
 		ExerciseID:  ToPgText(exerciseID),
@@ -19,5 +19,5 @@ func (s *Store) CalculatePR(ctx context.Context, userID, exerciseID string) (int
 		}
 		return -1, err
 	}
-	return int(pr), nil
+	return pr, nil
 }

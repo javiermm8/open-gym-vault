@@ -18,5 +18,10 @@ func (s *Server) routes() http.Handler {
 			},
 		},
 	)
-	return s.withMiddleware(gen.Handler(strict))
+	return s.withMiddleware(gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
+		// Invalid path or query parameters
+		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+			writeErrorMessage(w, http.StatusBadRequest, err.Error())
+		},
+	}))
 }

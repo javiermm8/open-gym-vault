@@ -37,19 +37,26 @@ type Querier interface {
 	DeleteUser(ctx context.Context, id string) error
 	GetAuthTokenByHash(ctx context.Context, tokenHash string) (AuthToken, error)
 	GetExerciseByID(ctx context.Context, id string) (Exercise, error)
-	GetMaxWeightByExerciseID(ctx context.Context, arg GetMaxWeightByExerciseIDParams) (int32, error)
+	GetMaxWeightByExerciseID(ctx context.Context, arg GetMaxWeightByExerciseIDParams) (float64, error)
 	GetSessionByID(ctx context.Context, id string) (Session, error)
 	GetTemplateByID(ctx context.Context, id string) (Template, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
 	ListActivitiesBySession(ctx context.Context, sessionID string) ([]Activity, error)
 	ListActivitiesByUser(ctx context.Context, userIDInAct string) ([]Activity, error)
+	// Totals of each exercise, most trained first. A set's rest is the rest activity right after it.
+	ListExerciseStats(ctx context.Context, arg ListExerciseStatsParams) ([]ListExerciseStatsRow, error)
 	// Global exercises plus this user's own custom ones.
 	ListExercisesForUser(ctx context.Context, userID pgtype.Text) ([]Exercise, error)
 	ListGlobalExercises(ctx context.Context) ([]Exercise, error)
 	// Every exercise set logged in sessions based on this template, newest session first.
 	ListPerformedSetsByTemplate(ctx context.Context, templateID pgtype.Text) ([]ListPerformedSetsByTemplateRow, error)
+	// In every stat a set is an activity of type exercise with at least one rep, so failed attempts don't count.
+	// Totals of each session, oldest first.
+	ListSessionStats(ctx context.Context, arg ListSessionStatsParams) ([]ListSessionStatsRow, error)
 	ListSessionsByUser(ctx context.Context, userID string) ([]Session, error)
+	// Every set the user has done, oldest first inside each exercise. exercise_id is optional.
+	ListSets(ctx context.Context, arg ListSetsParams) ([]ListSetsRow, error)
 	ListTemplateActivities(ctx context.Context, templateID string) ([]TemplateActivity, error)
 	ListTemplateActivitiesByUser(ctx context.Context, userID string) ([]TemplateActivity, error)
 	ListTemplatesByUser(ctx context.Context, userID string) ([]Template, error)

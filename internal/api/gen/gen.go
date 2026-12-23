@@ -67,6 +67,32 @@ func (e CreateTemplateActivityRequestActivityType) Valid() bool {
 	}
 }
 
+// Defines values for GetActivityStatsParamsInterval.
+const (
+	Month GetActivityStatsParamsInterval = "month"
+	Week  GetActivityStatsParamsInterval = "week"
+)
+
+// Valid indicates whether the value is a known member of the GetActivityStatsParamsInterval enum.
+func (e GetActivityStatsParamsInterval) Valid() bool {
+	switch e {
+	case Month:
+		return true
+	case Week:
+		return true
+	default:
+		return false
+	}
+}
+
+// ActivityPeriod defines model for ActivityPeriod.
+type ActivityPeriod struct {
+	PeriodStart      openapi_types.Date `json:"period_start"`
+	Sessions         int                `json:"sessions"`
+	TotalTimeSeconds int                `json:"total_time_seconds"`
+	Volume           float64            `json:"volume"`
+}
+
 // ActivityResponse defines model for ActivityResponse.
 type ActivityResponse struct {
 	ActivityType     *string                 `json:"activity_type,omitempty"`
@@ -82,6 +108,9 @@ type ActivityResponse struct {
 	Weight           *float32                `json:"weight,omitempty"`
 }
 
+// ActivityStatsResponse defines model for ActivityStatsResponse.
+type ActivityStatsResponse = []ActivityPeriod
+
 // AuthResponse defines model for AuthResponse.
 type AuthResponse struct {
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
@@ -94,6 +123,13 @@ type AuthResponse struct {
 type ChangePasswordRequest struct {
 	NewPassword string `json:"new_password"`
 	Password    string `json:"password"`
+}
+
+// ConsistencyStatsResponse defines model for ConsistencyStatsResponse.
+type ConsistencyStatsResponse struct {
+	AverageSessionsPerWeek float64 `json:"average_sessions_per_week"`
+	CurrentStreakWeeks     int     `json:"current_streak_weeks"`
+	LongestStreakWeeks     int     `json:"longest_streak_weeks"`
 }
 
 // CreateActivityRequest defines model for CreateActivityRequest.
@@ -173,6 +209,29 @@ type Error struct {
 	Error string `json:"error"`
 }
 
+// ExerciseProgressPoint defines model for ExerciseProgressPoint.
+type ExerciseProgressPoint struct {
+	Date          time.Time `json:"date"`
+	Estimated1rm  float64   `json:"estimated_1rm"`
+	SessionId     string    `json:"session_id"`
+	Sets          int       `json:"sets"`
+	TopWeight     float64   `json:"top_weight"`
+	TopWeightReps int       `json:"top_weight_reps"`
+	TotalReps     int       `json:"total_reps"`
+	Volume        float64   `json:"volume"`
+}
+
+// ExerciseProgressResponse defines model for ExerciseProgressResponse.
+type ExerciseProgressResponse = []ExerciseProgressPoint
+
+// ExerciseRecordsResponse defines model for ExerciseRecordsResponse.
+type ExerciseRecordsResponse struct {
+	BestEstimated1rm  *SetRecord    `json:"best_estimated_1rm,omitempty"`
+	BestSessionVolume *VolumeRecord `json:"best_session_volume,omitempty"`
+	HeaviestWeight    *SetRecord    `json:"heaviest_weight,omitempty"`
+	MostRepsByWeight  []SetRecord   `json:"most_reps_by_weight"`
+}
+
 // ExerciseResponse defines model for ExerciseResponse.
 type ExerciseResponse struct {
 	AlternativeNames *[]string               `json:"alternative_names,omitempty"`
@@ -184,8 +243,27 @@ type ExerciseResponse struct {
 	UserId           *string                 `json:"user_id,omitempty"`
 }
 
+// ExerciseStats defines model for ExerciseStats.
+type ExerciseStats struct {
+	AveragePerceivedEffort *float64  `json:"average_perceived_effort,omitempty"`
+	AverageRestSeconds     *float64  `json:"average_rest_seconds,omitempty"`
+	ExerciseId             string    `json:"exercise_id"`
+	ExerciseName           string    `json:"exercise_name"`
+	LastPerformed          time.Time `json:"last_performed"`
+	Reps                   int       `json:"reps"`
+	Sessions               int       `json:"sessions"`
+	Sets                   int       `json:"sets"`
+	Volume                 float64   `json:"volume"`
+}
+
+// ListExerciseStatsResponse defines model for ListExerciseStatsResponse.
+type ListExerciseStatsResponse = []ExerciseStats
+
 // ListExercisesResponse defines model for ListExercisesResponse.
 type ListExercisesResponse = []ExerciseResponse
+
+// ListPlateausResponse defines model for ListPlateausResponse.
+type ListPlateausResponse = []Plateau
 
 // ListSessionsResponse defines model for ListSessionsResponse.
 type ListSessionsResponse = []SessionResponse
@@ -217,6 +295,27 @@ type NextWorkoutActivity struct {
 type NextWorkoutResponse struct {
 	Activities []NextWorkoutActivity `json:"activities"`
 	TemplateId string                `json:"template_id"`
+}
+
+// OverviewStatsResponse defines model for OverviewStatsResponse.
+type OverviewStatsResponse struct {
+	AveragePerceivedEffort *float64 `json:"average_perceived_effort,omitempty"`
+	AverageSessionSeconds  *float64 `json:"average_session_seconds,omitempty"`
+	Reps                   int      `json:"reps"`
+	Sessions               int      `json:"sessions"`
+	Sets                   int      `json:"sets"`
+	TotalTimeSeconds       int      `json:"total_time_seconds"`
+	Volume                 float64  `json:"volume"`
+}
+
+// Plateau defines model for Plateau.
+type Plateau struct {
+	BestDate          time.Time `json:"best_date"`
+	BestEstimated1rm  float64   `json:"best_estimated_1rm"`
+	ExerciseId        string    `json:"exercise_id"`
+	ExerciseName      string    `json:"exercise_name"`
+	LastPerformed     time.Time `json:"last_performed"`
+	SessionsSinceBest int       `json:"sessions_since_best"`
 }
 
 // Progression How an activity gets harder over time. Only for activities of type exercise. Set weight_increment to increase weight, reps_increment to increase reps, or both to increase reps up to max_reps, then increase the weight and start over from the template's reps.
@@ -266,6 +365,15 @@ type SessionResponse struct {
 	UserNotes        *string `json:"user_notes,omitempty"`
 }
 
+// SetRecord defines model for SetRecord.
+type SetRecord struct {
+	Date         time.Time `json:"date"`
+	Estimated1rm float64   `json:"estimated_1rm"`
+	Reps         int       `json:"reps"`
+	SessionId    string    `json:"session_id"`
+	Weight       float64   `json:"weight"`
+}
+
 // TemplateActivityResponse defines model for TemplateActivityResponse.
 type TemplateActivityResponse struct {
 	ActivityType    *string                 `json:"activity_type,omitempty"`
@@ -292,6 +400,21 @@ type TemplateResponse struct {
 	UserNotes  *string                     `json:"user_notes,omitempty"`
 }
 
+// TemplateSessionStats defines model for TemplateSessionStats.
+type TemplateSessionStats struct {
+	Date             time.Time `json:"date"`
+	SessionId        string    `json:"session_id"`
+	TotalTimeSeconds int       `json:"total_time_seconds"`
+	Volume           float64   `json:"volume"`
+}
+
+// TemplateStatsResponse defines model for TemplateStatsResponse.
+type TemplateStatsResponse struct {
+	LastDone  *time.Time             `json:"last_done,omitempty"`
+	Sessions  []TemplateSessionStats `json:"sessions"`
+	TimesDone int                    `json:"times_done"`
+}
+
 // UpdateUserRequest defines model for UpdateUserRequest.
 type UpdateUserRequest struct {
 	Bio         *string                 `json:"bio,omitempty"`
@@ -314,8 +437,24 @@ type UserResponse struct {
 	Username    *string                 `json:"username,omitempty"`
 }
 
+// VolumeRecord defines model for VolumeRecord.
+type VolumeRecord struct {
+	Date      time.Time `json:"date"`
+	SessionId string    `json:"session_id"`
+	Volume    float64   `json:"volume"`
+}
+
+// FromParam defines model for FromParam.
+type FromParam = time.Time
+
 // FullParam defines model for FullParam.
 type FullParam = bool
+
+// TimezoneParam defines model for TimezoneParam.
+type TimezoneParam = string
+
+// ToParam defines model for ToParam.
+type ToParam = time.Time
 
 // BadRequest defines model for BadRequest.
 type BadRequest = Error
@@ -333,6 +472,70 @@ type ListExercisesParams struct {
 type ListSessionsParams struct {
 	// Full If true, return the full contents of each item instead of a summarized view
 	Full *FullParam `form:"full,omitempty" json:"full,omitempty"`
+}
+
+// GetActivityStatsParams defines parameters for GetActivityStats.
+type GetActivityStatsParams struct {
+	// From Only include sessions that started at or after this time
+	From *FromParam `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Only include sessions that started before this time
+	To *ToParam `form:"to,omitempty" json:"to,omitempty"`
+
+	// Tz Timezone used to decide which day a session belongs to, like Europe/Madrid. UTC by default
+	Tz       *TimezoneParam                  `form:"tz,omitempty" json:"tz,omitempty"`
+	Interval *GetActivityStatsParamsInterval `form:"interval,omitempty" json:"interval,omitempty"`
+}
+
+// GetActivityStatsParamsInterval defines parameters for GetActivityStats.
+type GetActivityStatsParamsInterval string
+
+// GetConsistencyStatsParams defines parameters for GetConsistencyStats.
+type GetConsistencyStatsParams struct {
+	// Tz Timezone used to decide which day a session belongs to, like Europe/Madrid. UTC by default
+	Tz *TimezoneParam `form:"tz,omitempty" json:"tz,omitempty"`
+}
+
+// ListExerciseStatsParams defines parameters for ListExerciseStats.
+type ListExerciseStatsParams struct {
+	// From Only include sessions that started at or after this time
+	From *FromParam `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Only include sessions that started before this time
+	To *ToParam `form:"to,omitempty" json:"to,omitempty"`
+}
+
+// GetExerciseProgressParams defines parameters for GetExerciseProgress.
+type GetExerciseProgressParams struct {
+	// From Only include sessions that started at or after this time
+	From *FromParam `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Only include sessions that started before this time
+	To *ToParam `form:"to,omitempty" json:"to,omitempty"`
+}
+
+// GetOverviewStatsParams defines parameters for GetOverviewStats.
+type GetOverviewStatsParams struct {
+	// From Only include sessions that started at or after this time
+	From *FromParam `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Only include sessions that started before this time
+	To *ToParam `form:"to,omitempty" json:"to,omitempty"`
+}
+
+// ListPlateausParams defines parameters for ListPlateaus.
+type ListPlateausParams struct {
+	// Sessions How many sessions without improving count as a plateau
+	Sessions *int `form:"sessions,omitempty" json:"sessions,omitempty"`
+}
+
+// GetTemplateStatsParams defines parameters for GetTemplateStats.
+type GetTemplateStatsParams struct {
+	// From Only include sessions that started at or after this time
+	From *FromParam `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Only include sessions that started before this time
+	To *ToParam `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // ListTemplatesParams defines parameters for ListTemplates.
@@ -406,9 +609,33 @@ type ServerInterface interface {
 	// GetSessionById Get a single session by ID, including its activities
 	// (GET /sessions/{id})
 	GetSessionById(w http.ResponseWriter, r *http.Request, id string)
+	// GetActivityStats Get your training grouped by week or month, oldest first
+	// (GET /stats/activity)
+	GetActivityStats(w http.ResponseWriter, r *http.Request, params GetActivityStatsParams)
+	// GetConsistencyStats Get your weekly streaks and average sessions per week
+	// (GET /stats/consistency)
+	GetConsistencyStats(w http.ResponseWriter, r *http.Request, params GetConsistencyStatsParams)
+	// ListExerciseStats Get totals and averages per exercise, most trained first
+	// (GET /stats/exercises)
+	ListExerciseStats(w http.ResponseWriter, r *http.Request, params ListExerciseStatsParams)
+	// GetExerciseProgress Get one point per session for an exercise, oldest first
+	// (GET /stats/exercises/{id}/progress)
+	GetExerciseProgress(w http.ResponseWriter, r *http.Request, id string, params GetExerciseProgressParams)
+	// GetExerciseRecords Get your personal records for an exercise
+	// (GET /stats/exercises/{id}/records)
+	GetExerciseRecords(w http.ResponseWriter, r *http.Request, id string)
+	// GetOverviewStats Get totals and averages of all your training
+	// (GET /stats/overview)
+	GetOverviewStats(w http.ResponseWriter, r *http.Request, params GetOverviewStatsParams)
 	// GetPersonalRecord Get the highest weight lifted given an exerciseID
 	// (GET /stats/personal_record/{id})
 	GetPersonalRecord(w http.ResponseWriter, r *http.Request, id string)
+	// ListPlateaus Get the exercises you have stopped improving at
+	// (GET /stats/plateaus)
+	ListPlateaus(w http.ResponseWriter, r *http.Request, params ListPlateausParams)
+	// GetTemplateStats Get how many times a template was done and the totals of each session
+	// (GET /stats/templates/{id})
+	GetTemplateStats(w http.ResponseWriter, r *http.Request, id string, params GetTemplateStatsParams)
 	// ListTemplates Get a user's saved workout templates
 	// (GET /templates)
 	ListTemplates(w http.ResponseWriter, r *http.Request, params ListTemplatesParams)
@@ -700,6 +927,284 @@ func (siw *ServerInterfaceWrapper) GetSessionById(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetActivityStats operation middleware
+func (siw *ServerInterfaceWrapper) GetActivityStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetActivityStatsParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tz" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tz", r.URL.Query(), &params.Tz, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tz"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tz", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "interval" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "interval", r.URL.Query(), &params.Interval, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "interval"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "interval", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetActivityStats(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetConsistencyStats operation middleware
+func (siw *ServerInterfaceWrapper) GetConsistencyStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetConsistencyStatsParams
+
+	// ------------- Optional query parameter "tz" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tz", r.URL.Query(), &params.Tz, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tz"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tz", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetConsistencyStats(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExerciseStats operation middleware
+func (siw *ServerInterfaceWrapper) ListExerciseStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListExerciseStatsParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExerciseStats(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExerciseProgress operation middleware
+func (siw *ServerInterfaceWrapper) GetExerciseProgress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetExerciseProgressParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExerciseProgress(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExerciseRecords operation middleware
+func (siw *ServerInterfaceWrapper) GetExerciseRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExerciseRecords(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOverviewStats operation middleware
+func (siw *ServerInterfaceWrapper) GetOverviewStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOverviewStatsParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOverviewStats(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPersonalRecord operation middleware
 func (siw *ServerInterfaceWrapper) GetPersonalRecord(w http.ResponseWriter, r *http.Request) {
 
@@ -717,6 +1222,94 @@ func (siw *ServerInterfaceWrapper) GetPersonalRecord(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPersonalRecord(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPlateaus operation middleware
+func (siw *ServerInterfaceWrapper) ListPlateaus(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPlateausParams
+
+	// ------------- Optional query parameter "sessions" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sessions", r.URL.Query(), &params.Sessions, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sessions"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sessions", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPlateaus(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTemplateStats operation middleware
+func (siw *ServerInterfaceWrapper) GetTemplateStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTemplateStatsParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTemplateStats(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1047,6 +1640,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/users/me", wrapper.GetCurrentUser)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/users/me", wrapper.UpdateCurrentUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/personal_record/{id}", wrapper.GetPersonalRecord)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/overview", wrapper.GetOverviewStats)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/activity", wrapper.GetActivityStats)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/consistency", wrapper.GetConsistencyStats)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/plateaus", wrapper.ListPlateaus)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/exercises", wrapper.ListExerciseStats)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/exercises/{id}/progress", wrapper.GetExerciseProgress)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/exercises/{id}/records", wrapper.GetExerciseRecords)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/stats/templates/{id}", wrapper.GetTemplateStats)
 
 	return m
 }
@@ -1664,6 +2265,307 @@ func (response GetSessionById403JSONResponse) VisitGetSessionByIdResponse(w http
 	return err
 }
 
+type GetActivityStatsRequestObject struct {
+	Params GetActivityStatsParams
+}
+
+type GetActivityStatsResponseObject interface {
+	VisitGetActivityStatsResponse(w http.ResponseWriter) error
+}
+
+type GetActivityStats200JSONResponse ActivityStatsResponse
+
+func (response GetActivityStats200JSONResponse) VisitGetActivityStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetActivityStats400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetActivityStats400JSONResponse) VisitGetActivityStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetActivityStats401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetActivityStats401JSONResponse) VisitGetActivityStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConsistencyStatsRequestObject struct {
+	Params GetConsistencyStatsParams
+}
+
+type GetConsistencyStatsResponseObject interface {
+	VisitGetConsistencyStatsResponse(w http.ResponseWriter) error
+}
+
+type GetConsistencyStats200JSONResponse ConsistencyStatsResponse
+
+func (response GetConsistencyStats200JSONResponse) VisitGetConsistencyStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConsistencyStats400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetConsistencyStats400JSONResponse) VisitGetConsistencyStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConsistencyStats401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetConsistencyStats401JSONResponse) VisitGetConsistencyStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExerciseStatsRequestObject struct {
+	Params ListExerciseStatsParams
+}
+
+type ListExerciseStatsResponseObject interface {
+	VisitListExerciseStatsResponse(w http.ResponseWriter) error
+}
+
+type ListExerciseStats200JSONResponse ListExerciseStatsResponse
+
+func (response ListExerciseStats200JSONResponse) VisitListExerciseStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExerciseStats400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListExerciseStats400JSONResponse) VisitListExerciseStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExerciseStats401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListExerciseStats401JSONResponse) VisitListExerciseStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseProgressRequestObject struct {
+	Id     string `json:"id"`
+	Params GetExerciseProgressParams
+}
+
+type GetExerciseProgressResponseObject interface {
+	VisitGetExerciseProgressResponse(w http.ResponseWriter) error
+}
+
+type GetExerciseProgress200JSONResponse ExerciseProgressResponse
+
+func (response GetExerciseProgress200JSONResponse) VisitGetExerciseProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseProgress400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetExerciseProgress400JSONResponse) VisitGetExerciseProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseProgress401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetExerciseProgress401JSONResponse) VisitGetExerciseProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseRecordsRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetExerciseRecordsResponseObject interface {
+	VisitGetExerciseRecordsResponse(w http.ResponseWriter) error
+}
+
+type GetExerciseRecords200JSONResponse ExerciseRecordsResponse
+
+func (response GetExerciseRecords200JSONResponse) VisitGetExerciseRecordsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseRecords400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetExerciseRecords400JSONResponse) VisitGetExerciseRecordsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseRecords401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetExerciseRecords401JSONResponse) VisitGetExerciseRecordsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOverviewStatsRequestObject struct {
+	Params GetOverviewStatsParams
+}
+
+type GetOverviewStatsResponseObject interface {
+	VisitGetOverviewStatsResponse(w http.ResponseWriter) error
+}
+
+type GetOverviewStats200JSONResponse OverviewStatsResponse
+
+func (response GetOverviewStats200JSONResponse) VisitGetOverviewStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOverviewStats400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetOverviewStats400JSONResponse) VisitGetOverviewStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOverviewStats401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetOverviewStats401JSONResponse) VisitGetOverviewStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPersonalRecordRequestObject struct {
 	Id string `json:"id"`
 }
@@ -1673,7 +2575,7 @@ type GetPersonalRecordResponseObject interface {
 }
 
 type GetPersonalRecord200JSONResponse struct {
-	MaxWeight *int `json:"max_weight,omitempty"`
+	MaxWeight *float64 `json:"max_weight,omitempty"`
 }
 
 func (response GetPersonalRecord200JSONResponse) VisitGetPersonalRecordResponse(w http.ResponseWriter) error {
@@ -1712,6 +2614,121 @@ func (response GetPersonalRecord401JSONResponse) VisitGetPersonalRecordResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlateausRequestObject struct {
+	Params ListPlateausParams
+}
+
+type ListPlateausResponseObject interface {
+	VisitListPlateausResponse(w http.ResponseWriter) error
+}
+
+type ListPlateaus200JSONResponse ListPlateausResponse
+
+func (response ListPlateaus200JSONResponse) VisitListPlateausResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlateaus400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPlateaus400JSONResponse) VisitListPlateausResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlateaus401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPlateaus401JSONResponse) VisitListPlateausResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateStatsRequestObject struct {
+	Id     string `json:"id"`
+	Params GetTemplateStatsParams
+}
+
+type GetTemplateStatsResponseObject interface {
+	VisitGetTemplateStatsResponse(w http.ResponseWriter) error
+}
+
+type GetTemplateStats200JSONResponse TemplateStatsResponse
+
+func (response GetTemplateStats200JSONResponse) VisitGetTemplateStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateStats400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetTemplateStats400JSONResponse) VisitGetTemplateStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateStats401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetTemplateStats401JSONResponse) VisitGetTemplateStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTemplateStats403JSONResponse Error
+
+func (response GetTemplateStats403JSONResponse) VisitGetTemplateStatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2187,9 +3204,33 @@ type StrictServerInterface interface {
 	// GetSessionById Get a single session by ID, including its activities
 	// (GET /sessions/{id})
 	GetSessionById(ctx context.Context, request GetSessionByIdRequestObject) (GetSessionByIdResponseObject, error)
+	// GetActivityStats Get your training grouped by week or month, oldest first
+	// (GET /stats/activity)
+	GetActivityStats(ctx context.Context, request GetActivityStatsRequestObject) (GetActivityStatsResponseObject, error)
+	// GetConsistencyStats Get your weekly streaks and average sessions per week
+	// (GET /stats/consistency)
+	GetConsistencyStats(ctx context.Context, request GetConsistencyStatsRequestObject) (GetConsistencyStatsResponseObject, error)
+	// ListExerciseStats Get totals and averages per exercise, most trained first
+	// (GET /stats/exercises)
+	ListExerciseStats(ctx context.Context, request ListExerciseStatsRequestObject) (ListExerciseStatsResponseObject, error)
+	// GetExerciseProgress Get one point per session for an exercise, oldest first
+	// (GET /stats/exercises/{id}/progress)
+	GetExerciseProgress(ctx context.Context, request GetExerciseProgressRequestObject) (GetExerciseProgressResponseObject, error)
+	// GetExerciseRecords Get your personal records for an exercise
+	// (GET /stats/exercises/{id}/records)
+	GetExerciseRecords(ctx context.Context, request GetExerciseRecordsRequestObject) (GetExerciseRecordsResponseObject, error)
+	// GetOverviewStats Get totals and averages of all your training
+	// (GET /stats/overview)
+	GetOverviewStats(ctx context.Context, request GetOverviewStatsRequestObject) (GetOverviewStatsResponseObject, error)
 	// GetPersonalRecord Get the highest weight lifted given an exerciseID
 	// (GET /stats/personal_record/{id})
 	GetPersonalRecord(ctx context.Context, request GetPersonalRecordRequestObject) (GetPersonalRecordResponseObject, error)
+	// ListPlateaus Get the exercises you have stopped improving at
+	// (GET /stats/plateaus)
+	ListPlateaus(ctx context.Context, request ListPlateausRequestObject) (ListPlateausResponseObject, error)
+	// GetTemplateStats Get how many times a template was done and the totals of each session
+	// (GET /stats/templates/{id})
+	GetTemplateStats(ctx context.Context, request GetTemplateStatsRequestObject) (GetTemplateStatsResponseObject, error)
 	// ListTemplates Get a user's saved workout templates
 	// (GET /templates)
 	ListTemplates(ctx context.Context, request ListTemplatesRequestObject) (ListTemplatesResponseObject, error)
@@ -2612,6 +3653,163 @@ func (sh *strictHandler) GetSessionById(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// GetActivityStats operation middleware
+func (sh *strictHandler) GetActivityStats(w http.ResponseWriter, r *http.Request, params GetActivityStatsParams) {
+	var request GetActivityStatsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetActivityStats(ctx, request.(GetActivityStatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetActivityStats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetActivityStatsResponseObject); ok {
+		if err := validResponse.VisitGetActivityStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetConsistencyStats operation middleware
+func (sh *strictHandler) GetConsistencyStats(w http.ResponseWriter, r *http.Request, params GetConsistencyStatsParams) {
+	var request GetConsistencyStatsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetConsistencyStats(ctx, request.(GetConsistencyStatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetConsistencyStats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetConsistencyStatsResponseObject); ok {
+		if err := validResponse.VisitGetConsistencyStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListExerciseStats operation middleware
+func (sh *strictHandler) ListExerciseStats(w http.ResponseWriter, r *http.Request, params ListExerciseStatsParams) {
+	var request ListExerciseStatsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListExerciseStats(ctx, request.(ListExerciseStatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExerciseStats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExerciseStatsResponseObject); ok {
+		if err := validResponse.VisitListExerciseStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExerciseProgress operation middleware
+func (sh *strictHandler) GetExerciseProgress(w http.ResponseWriter, r *http.Request, id string, params GetExerciseProgressParams) {
+	var request GetExerciseProgressRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetExerciseProgress(ctx, request.(GetExerciseProgressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExerciseProgress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExerciseProgressResponseObject); ok {
+		if err := validResponse.VisitGetExerciseProgressResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExerciseRecords operation middleware
+func (sh *strictHandler) GetExerciseRecords(w http.ResponseWriter, r *http.Request, id string) {
+	var request GetExerciseRecordsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetExerciseRecords(ctx, request.(GetExerciseRecordsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExerciseRecords")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExerciseRecordsResponseObject); ok {
+		if err := validResponse.VisitGetExerciseRecordsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOverviewStats operation middleware
+func (sh *strictHandler) GetOverviewStats(w http.ResponseWriter, r *http.Request, params GetOverviewStatsParams) {
+	var request GetOverviewStatsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOverviewStats(ctx, request.(GetOverviewStatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOverviewStats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOverviewStatsResponseObject); ok {
+		if err := validResponse.VisitGetOverviewStatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetPersonalRecord operation middleware
 func (sh *strictHandler) GetPersonalRecord(w http.ResponseWriter, r *http.Request, id string) {
 	var request GetPersonalRecordRequestObject
@@ -2631,6 +3829,59 @@ func (sh *strictHandler) GetPersonalRecord(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPersonalRecordResponseObject); ok {
 		if err := validResponse.VisitGetPersonalRecordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPlateaus operation middleware
+func (sh *strictHandler) ListPlateaus(w http.ResponseWriter, r *http.Request, params ListPlateausParams) {
+	var request ListPlateausRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPlateaus(ctx, request.(ListPlateausRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPlateaus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPlateausResponseObject); ok {
+		if err := validResponse.VisitListPlateausResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTemplateStats operation middleware
+func (sh *strictHandler) GetTemplateStats(w http.ResponseWriter, r *http.Request, id string, params GetTemplateStatsParams) {
+	var request GetTemplateStatsRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTemplateStats(ctx, request.(GetTemplateStatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTemplateStats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTemplateStatsResponseObject); ok {
+		if err := validResponse.VisitGetTemplateStatsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2866,59 +4117,80 @@ func (sh *strictHandler) UpdateCurrentUser(w http.ResponseWriter, r *http.Reques
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
